@@ -58,7 +58,7 @@
     <b style="font-size:15px">🏅 成就墙</b>
     <div id="achList"></div>
   </div>
-  <div id="rankPanel" style="display:none;background:rgba(255,255,255,.88);border:1.5px solid rgba(38,50,74,.14);border-radius:16px;padding:12px 14px;margin-top:8px">
+  <div id="rankPanel" style="display:block;background:rgba(255,255,255,.88);border:1.5px solid rgba(38,50,74,.14);border-radius:16px;padding:12px 14px;margin-top:8px">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <b style="font-size:15px">🏆 玩家排名</b><span id="rankSource" style="font-size:12px;color:#5b6b8c">在线 · 所有人可见</span><span style="flex:1"></span>
       <label style="font-size:13px">昵称 <input id="nameInput" maxlength="12" value="nk" style="width:84px;padding:4px 8px;border-radius:999px;border:1.5px solid rgba(38,50,74,.2);font-size:13px"></label>
@@ -129,7 +129,9 @@ function renderBoard(){
   if(dailyMode)setRankSource("📅 每日挑战 · 今日同序列");
   if(!src.length){el.innerHTML="<div style='color:#5b6b8c'>"+(dailyMode?"今天还没有人完成每日挑战，来当第一个":"还没有成绩，叠完一局就会上榜")+"</div>";return;}
   var medals=["🥇","🥈","🥉"];
-  el.innerHTML=src.slice(0,10).map(function(r,i){
+  var seenN={},dedup=[];
+  src.forEach(function(r){if(!seenN[r.name]){seenN[r.name]=1;dedup.push(r);}});
+  el.innerHTML=dedup.slice(0,10).map(function(r,i){
     var hl=(i+1===myRank)?"background:#fff3c9;border-radius:8px;padding:0 8px;font-weight:800":"padding:0 8px";
     return "<div style='"+hl+"'>"+(medals[i]||(" "+(i+1)+"."))+" "+escapeHtml(r.name)+(r.title?" <span style='font-size:11px;color:#b07d2b'>"+escapeHtml(r.title)+"</span>":"")+" · <b>"+r.score+" 分</b> · "+r.layers+" 层</div>";
   }).join("");
@@ -1143,6 +1145,13 @@ function draw(now){
     ctx.font="800 15px 'PingFang SC',sans-serif";
     var appleLine="🍎 本局苹果 "+runApple+" 只 · 🍀 幸运触发 "+runLuck+" 次"+(runLuck>0?"（+"+(runLuck*4)+" 分）":"");
     ctx.strokeText(appleLine,W/2,278);ctx.fillStyle="#b8f1cc";ctx.fillText(appleLine,W/2,278);
+    if(board.length){
+      var seen2={},dedup2=[];
+      board.forEach(function(r){if(!seen2[r.name]){seen2[r.name]=1;dedup2.push(r);}});
+      var rankLine=(myRank?"🏆 你排第 "+myRank+" 名 · ":"")+"榜首 "+dedup2[0].name+" "+dedup2[0].score+" 分";
+      ctx.font="800 15px 'PingFang SC',sans-serif";
+      ctx.strokeText(rankLine,W/2,352);ctx.fillStyle="#ffe9a8";ctx.fillText(rankLine,W/2,352);
+    }
     /* tier progress hint */
     if(challengeScore>0){
       ctx.font="800 15px 'PingFang SC',sans-serif";
