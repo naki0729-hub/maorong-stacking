@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>毛绒叠叠乐</title>
+<title>奶航叠叠乐</title>
 <meta name="description" content="把六只水果头套毛绒叠成高塔，成绩上在线排行榜">
 <style>body{margin:0;padding:10px 12px 24px;background:linear-gradient(180deg,#bfe6ff,#eaf7ff 55%,#fff3e0);min-height:100vh;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
 .foot{text-align:center;color:#5b6b8c;font-size:12px;margin-top:10px;line-height:1.7}</style></head><body><style>
@@ -17,7 +17,7 @@
 </style>
 <div class="wrap">
   <div class="bar">
-    <div class="title">毛绒叠叠乐</div>
+    <div class="title">奶航叠叠乐</div>
     <div class="pill" id="layers">0 层</div>
     <div class="pill" id="score">0 分</div>
     <div class="pill" id="best">纪录 0</div>
@@ -400,7 +400,7 @@ function shareUrl(){
 document.getElementById("challengeBtn").addEventListener("click",function(e){
   e.stopPropagation();
   var url=shareUrl(),btn=this;
-  var text="我叠了 "+(finalScore||score)+" 分！来毛绒叠叠乐挑战我："+url;
+  var text="我叠了 "+(finalScore||score)+" 分！来奶航叠叠乐挑战我："+url;
   function done(){btn.textContent="✅ 已复制，发给朋友吧";setTimeout(function(){btn.textContent="🔗 复制挑战链接";},2200);}
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(done).catch(function(){prompt("复制这条挑战链接",text);});
@@ -416,7 +416,7 @@ document.getElementById("shareBtn").addEventListener("click",function(e){
   g.addColorStop(0,rgb(T.top));g.addColorStop(1,rgb(T.bot));
   x.fillStyle=g;x.fillRect(0,0,750,1000);
   x.textAlign="center";x.fillStyle="#fff";
-  x.font="900 54px 'PingFang SC',sans-serif";x.fillText("毛绒叠叠乐",375,110);
+  x.font="900 54px 'PingFang SC',sans-serif";x.fillText("奶航叠叠乐",375,110);
   x.font="800 34px 'PingFang SC',sans-serif";x.fillText(T.title,375,175);
   x.font="900 130px 'PingFang SC',sans-serif";
   x.fillStyle=tier===3?"#ffd93d":"#fff";x.fillText(sc+" 分",375,330);
