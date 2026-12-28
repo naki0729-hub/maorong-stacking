@@ -38,7 +38,7 @@
     <img id="shareImg" style="max-width:78%;border-radius:16px;box-shadow:0 8px 24px rgba(38,50,74,.25)">
     <div style="font-size:12px;color:#5b6b8c;margin-top:5px">长按图片保存，发到群里晒一晒</div>
   </div>
-  <div class="hint">点一下画面把毛绒放下去 · 每过10分难度提升<br>🫐蓝莓超稳 · 🍓草莓飘慢 · 🥤汽水正中分翻倍 · 🍇葡萄连串加分 · 🍎苹果幸运+4 · 🍅番茄软乎不晃<br>🎁道具：⭐+10分 · 🧲自动正中 · 🛡护盾 · ⚖️扶正 · 🐌慢动作</div>
+  <div class="hint">点一下画面把毛绒放下去 · 每过15分难度提升<br>🫐蓝莓超稳 · 🍓草莓飘慢 · 🥤汽水正中分翻倍 · 🍇葡萄连串加分 · 🍎苹果幸运+4 · 🍅番茄软乎不晃<br>🎁道具：⭐+10分 · 🧲自动正中 · 🛡护盾 · ⚖️扶正 · 🐌慢动作</div>
   <div id="rankPanel" style="display:none;background:rgba(255,255,255,.88);border:1.5px solid rgba(38,50,74,.14);border-radius:16px;padding:12px 14px;margin-top:8px">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <b style="font-size:15px">🏆 玩家排名</b><span id="rankSource" style="font-size:12px;color:#5b6b8c">在线 · 所有人可见</span><span style="flex:1"></span>
@@ -359,12 +359,12 @@ function roundRectOn(x,px,py,w,h,r){
 document.getElementById("restartBtn").addEventListener("click",function(e){e.stopPropagation();reset();});
 
 function topX(){return tower.length?tower[tower.length-1].x:0;}
-function diffLevel(){return Math.floor(score/10);}
+function diffLevel(){return Math.floor(score/15);}
 function clawPos(now){
   var lv=diffLevel();
-  var speed=(0.00135+Math.min(tower.length,40)*0.00004)*(1+lv*0.13)*(roundEvent==="fast"?1.7:1)*(current==="grape"?1.4:1)*(slowRounds>0?0.5:1);
-  var range=W*Math.min(0.43,0.34+lv*0.009);
-  var wobble=Math.sin(now*speed*2.7)*Math.min(16,lv*2.2);
+  var speed=(0.00135+Math.min(tower.length,40)*0.00004)*(1+lv*0.09)*(roundEvent==="fast"?1.7:1)*(current==="grape"?1.4:1)*(slowRounds>0?0.5:1);
+  var range=W*Math.min(0.43,0.34+lv*0.006);
+  var wobble=Math.sin(now*speed*2.7)*Math.min(16,lv*1.6);
   var wind=(roundEvent==="windL"?-1:roundEvent==="windR"?1:0)*22;
   return {x:W/2+Math.sin(now*speed)*range+wobble+wind,y:64};
 }
@@ -428,7 +428,7 @@ function land(){
     if(falling.type==="magnet"){falling.x=topX();offset=0;}
     else{offset=Math.max(-SIZE*0.3,Math.min(SIZE*0.3,offset));falling.x=topX()+offset;}
   }
-  var tol=SIZE*Math.max(0.37,0.46-diffLevel()*0.009);
+  var tol=SIZE*Math.max(0.37,0.46-diffLevel()*0.006);
   if(falling.type==="blueberry")tol*=1.85;
   if(falling.golden)tol*=0.82;
   if(falling.type==="cat")tol*=0.92;
