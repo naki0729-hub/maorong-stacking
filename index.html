@@ -239,7 +239,7 @@ var tower=[],falling=null,particles=[],popups=[],debris=[];
 var state="ready"; /* ready | falling | over */
 var current=null,nextType=null,combo=0,lean=0,cameraY=0,shake=0,clawOpen=0,overAt=0,newRecord=false;
 var score=0,finalScore=0,finalLayers=0,fireworks=[],confetti=[],lastFirework=0,viewScale=1,myRank=0;
-var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeChain=0;
+var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0;
 var SKILL={apple:"🍎幸运",grape:"🍇连串",soda:"🥤正中双倍分",tomato:"🍅软乎",blueberry:"🫐稳固",strawberry:"🍓轻飘"};
 var SKILLCOLOR={apple:"#e74c3c",grape:"#8e5bb5",soda:"#2ea6c8",tomato:"#e85d3d",blueberry:"#4a6fd4",strawberry:"#ff5f8f"};
 var skillBanner=null;
@@ -271,7 +271,7 @@ function reset(){
   tower=[];falling=null;particles=[];popups=[];debris=[];
   combo=0;lean=0;cameraY=0;shake=0;state="ready";newRecord=false;
   score=0;finalScore=0;finalLayers=0;fireworks=[];confetti=[];
-  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeChain=0;
+  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeStage=0;
   scoreEl.textContent="0 分";document.getElementById("level").textContent="Lv.1";
   current=randType(null);nextType=randType(current);
   layersEl.textContent="0 层";
@@ -489,12 +489,13 @@ function land(){
     else{collapse(null,lean*SIZE);return;}
   }
   current=nextType;currentGolden=nextGolden;
-  if(ftype==="grape"&&grapeChain===0){
-    grapeChain=1;current="grape";currentGolden=false;nextType="grape";nextGolden=false;
+  if(ftype==="grape"&&grapeStage===0){
+    grapeStage=1;current="grape";currentGolden=false;nextType="grape";nextGolden=false;
     showSkill("🍇 葡萄连串 · 快速连续来袭！",SKILLCOLOR.grape);
-  }else if(ftype==="grape"&&grapeChain>0){
-    grapeChain--;nextType=randType(current);
+  }else if(ftype==="grape"&&grapeStage===1){
+    grapeStage=2;nextType=randType(current);
   }else{
+    if(ftype!=="grape")grapeStage=0;
     nextType=randType(current);
   }
   nextGolden=(tower.length>0&&(tower.length+1)%10===0);
