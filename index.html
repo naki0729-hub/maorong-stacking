@@ -38,7 +38,7 @@
     <img id="shareImg" style="max-width:78%;border-radius:16px;box-shadow:0 8px 24px rgba(38,50,74,.25)">
     <div style="font-size:12px;color:#5b6b8c;margin-top:5px">长按图片保存，发到群里晒一晒</div>
   </div>
-  <div class="hint">点一下画面把毛绒放下去 · 每过15分难度提升<br>🫐蓝莓超稳 · 🍓草莓飘慢 · 🥤汽水正中分翻倍 · 🍇葡萄连串加分 · 🍎苹果幸运+4 · 🍅番茄软乎不晃<br>🎁道具：⭐+10分 · 🧲自动正中 · 🛡护盾 · ⚖️扶正 · 🐌慢动作</div>
+  <div class="hint">点一下画面把毛绒放下去 · 每过20分难度提升<br>🫐蓝莓超稳 · 🍓草莓飘慢 · 🥤汽水正中分翻倍 · 🍇葡萄连串加分 · 🍎苹果幸运+4 · 🍅番茄软乎不晃<br>🧄蒜鸟叼道具飞过时手快点它：⭐+10 · 🧲自动正中 · 🛡护盾 · ⚖️扶正 · 🐌慢动作</div>
   <div id="rankPanel" style="display:none;background:rgba(255,255,255,.88);border:1.5px solid rgba(38,50,74,.14);border-radius:16px;padding:12px 14px;margin-top:8px">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <b style="font-size:15px">🏆 玩家排名</b><span id="rankSource" style="font-size:12px;color:#5b6b8c">在线 · 所有人可见</span><span style="flex:1"></span>
@@ -239,7 +239,7 @@ var tower=[],falling=null,particles=[],popups=[],debris=[];
 var state="ready"; /* ready | falling | over */
 var current=null,nextType=null,combo=0,lean=0,cameraY=0,shake=0,clawOpen=0,overAt=0,newRecord=false;
 var score=0,finalScore=0,finalLayers=0,fireworks=[],confetti=[],lastFirework=0,viewScale=1,myRank=0;
-var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0;
+var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0,bird=null,magnetNext=false;
 var ITEMS=["star","magnet","shielditem","balance","slow"];
 var ITEM_EMOJI={star:"⭐",magnet:"🧲",shielditem:"🛡",balance:"⚖️",slow:"🐌"};
 function isItem(t){return ITEMS.indexOf(t)>=0;}
@@ -274,7 +274,7 @@ function reset(){
   tower=[];falling=null;particles=[];popups=[];debris=[];
   combo=0;lean=0;cameraY=0;shake=0;state="ready";newRecord=false;
   score=0;finalScore=0;finalLayers=0;fireworks=[];confetti=[];
-  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeStage=0;nextCatAt=30;catPending=false;slowRounds=0;
+  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeStage=0;nextCatAt=30;catPending=false;slowRounds=0;bird=null;magnetNext=false;
   scoreEl.textContent="0 分";document.getElementById("level").textContent="Lv.1";
   current=randType(null);nextType=randType(current);
   layersEl.textContent="0 层";
@@ -359,7 +359,7 @@ function roundRectOn(x,px,py,w,h,r){
 document.getElementById("restartBtn").addEventListener("click",function(e){e.stopPropagation();reset();});
 
 function topX(){return tower.length?tower[tower.length-1].x:0;}
-function diffLevel(){return Math.floor(score/15);}
+function diffLevel(){return Math.floor(score/20);}
 function clawPos(now){
   var lv=diffLevel();
   var speed=(0.00135+Math.min(tower.length,40)*0.00004)*(1+lv*0.09)*(roundEvent==="fast"?1.7:1)*(current==="grape"?1.4:1)*(slowRounds>0?0.5:1);
@@ -383,6 +383,17 @@ function worldTopY(){return towerTopWorld();}
 
 stage.addEventListener("pointerdown",function(e){
   e.preventDefault();
+  if(bird&&!bird.claimed&&state!=="over"){
+    var rect=stage.getBoundingClientRect();
+    var tx=(e.clientX-rect.left)*(W/rect.width);
+    var ty=(e.clientY-rect.top)*(H/rect.height);
+    if(Math.hypot(tx-(bird.x+bird.dir*20),ty-(bird.y+6))<72){
+      bird.claimed=true;
+      burst(bird.x+bird.dir*44,bird.y+16,"star",18);
+      applyItem(bird.item);
+      return;
+    }
+  }
   if(state==="over"){
     if(performance.now()-overAt>2600)reset();
     return;
@@ -422,12 +433,85 @@ function spawnFirework(){
   }
   noiseBurst(0,.3,.045,2600);tone(1200+Math.random()*600,0,.18,"sine",.03,500);
 }
+function applyItem(item){
+  if(item==="star"){score+=10;scoreEl.textContent=score+" 分";
+    document.getElementById("level").textContent="Lv."+(diffLevel()+1);
+    if(score>=nextCatAt){nextCatAt+=30;catPending=true;}
+    showSkill("⭐ 蒜鸟送星星 +10 分！","#f5b301",true);spawnConfetti(35);}
+  else if(item==="magnet"){magnetNext=true;showSkill("🧲 磁铁到手 · 下一只自动正中","#e74c3c",true);}
+  else if(item==="shielditem"){shield=Math.min(2,shield+1);updateShield();
+    showSkill("🛡 蒜鸟送护盾！","#4a9fd4",true);}
+  else if(item==="balance"){lean=0;showSkill("⚖️ 扶正道具 · 塔身归零！","#57c84a",true);}
+  else if(item==="slow"){slowRounds=3;showSkill("🐌 慢动作 · 接下来3只爪子变慢","#8e5bb5",true);}
+  [880,1174,1568].forEach(function(f,i){tone(f,i*0.08,.16,"sine",.07);});
+}
+function maybeBird(){
+  if(bird||state!=="ready"||tower.length<4)return;
+  if(Math.random()<0.26){
+    var dir=Math.random()<0.5?1:-1;
+    bird={x:dir>0?-70:W+70,y:118+Math.random()*46,dir:dir,t:0,claimed:false,
+      item:ITEMS[Math.floor(Math.random()*ITEMS.length)]};
+    popup("🧄 蒜鸟叼道具来啦，快点它！","#b8f1cc");
+    tone(990,0,.12,"sine",.06,1320);tone(1320,.12,.14,"sine",.06,990);
+  }
+}
+function drawBird(now){
+  if(!bird)return;
+  var bob=Math.sin(now*0.012)*5;
+  var x=bird.x,y=bird.y+bob;
+  ctx.save();ctx.translate(x,y);ctx.scale(bird.dir,1);
+  /* item bubble in beak */
+  ctx.restore();
+  drawPlush(bird.item,x+bird.dir*44,y+16,52,Math.sin(now*0.01)*0.12,0,false);
+  ctx.save();ctx.translate(x,y);ctx.scale(bird.dir,1);
+  /* tail */
+  ctx.fillStyle="#f2c94c";
+  ctx.beginPath();ctx.ellipse(-34,8,16,9,-0.5,0,6.29);ctx.fill();
+  /* body: pale yellow garlic bird */
+  ctx.fillStyle="#fdf3c9";
+  ctx.beginPath();ctx.ellipse(0,4,36,31,0,0,6.29);ctx.fill();
+  ctx.fillStyle="#fbe89a";
+  ctx.beginPath();ctx.ellipse(4,16,27,19,0,0,6.29);ctx.fill();
+  /* green sprout hair */
+  ctx.fillStyle="#58b368";
+  [[-16,-30,-0.5],[0,-38,0],[16,-30,0.5]].forEach(function(l){
+    ctx.save();ctx.translate(l[0],l[1]+12);ctx.rotate(l[2]);
+    ctx.beginPath();ctx.ellipse(0,-12,10,19,0,0,6.29);ctx.fill();ctx.restore();
+  });
+  ctx.fillStyle="#7ed491";
+  ctx.beginPath();ctx.ellipse(0,-24,24,11,0,0,6.29);ctx.fill();
+  /* wing flapping */
+  var flap=Math.sin(now*0.03)*0.7;
+  ctx.save();ctx.translate(-6,2);ctx.rotate(-0.4-flap*0.5);
+  ctx.fillStyle="#f6d365";
+  ctx.beginPath();ctx.ellipse(-14,0,19,10,-0.4,0,6.29);ctx.fill();ctx.restore();
+  /* face */
+  ctx.fillStyle="#333";
+  ctx.beginPath();ctx.arc(17,-6,4.2,0,6.29);ctx.fill();
+  ctx.fillStyle="#fff";
+  ctx.beginPath();ctx.arc(18.4,-7.6,1.5,0,6.29);ctx.fill();
+  ctx.fillStyle="rgba(255,160,180,.65)";
+  ctx.beginPath();ctx.ellipse(24,4,6,4,0,0,6.29);ctx.fill();
+  /* beak holding item */
+  ctx.fillStyle="#ff9f43";
+  ctx.beginPath();ctx.moveTo(28,-2);ctx.lineTo(47,3);ctx.lineTo(28,9);ctx.closePath();ctx.fill();
+  /* feet */
+  ctx.strokeStyle="#ff9f43";ctx.lineWidth=3;ctx.lineCap="round";
+  [-8,10].forEach(function(fx){
+    ctx.beginPath();ctx.moveTo(fx,33);ctx.lineTo(fx,40);ctx.stroke();
+  });
+  ctx.restore();
+  /* tap hint ring */
+  ctx.save();
+  ctx.strokeStyle="rgba(255,217,61,"+(0.55+0.35*Math.sin(now*0.01))+")";
+  ctx.lineWidth=3;ctx.setLineDash([7,6]);
+  ctx.beginPath();ctx.arc(x+bird.dir*20,y+6,58,0,6.29);ctx.stroke();
+  ctx.restore();
+}
 function land(){
   var offset=falling.x-topX();
-  if(isItem(falling.type)){
-    if(falling.type==="magnet"){falling.x=topX();offset=0;}
-    else{offset=Math.max(-SIZE*0.3,Math.min(SIZE*0.3,offset));falling.x=topX()+offset;}
-  }
+  if(magnetNext){magnetNext=false;falling.x=topX();offset=0;
+    showSkill("🧲 磁铁生效 · 自动正中！","#e74c3c",true);}
   var tol=SIZE*Math.max(0.37,0.46-diffLevel()*0.006);
   if(falling.type==="blueberry")tol*=1.85;
   if(falling.golden)tol*=0.82;
@@ -523,15 +607,13 @@ function land(){
     grapeStage=2;nextType=randType(current);
   }else{
     if(ftype!=="grape")grapeStage=0;
-    if(tower.length>=4&&!isItem(current)&&Math.random()<0.14){
-      nextType=ITEMS[Math.floor(Math.random()*ITEMS.length)];
-      setTimeout(function(){popup("🎁 道具来了！","#ffd93d");},550);
-    }else nextType=randType(current);
+    nextType=randType(current);
   }
   nextGolden=(tower.length>0&&(tower.length+1)%10===0);
   if(nextGolden)setTimeout(function(){popup("✨ 金色团子来了！","#ffd93d");},600);
   rollEvent();
   state="ready";
+  maybeBird();
 }
 function collapse(extra,offset){
   state="over";overAt=performance.now();shake=10;
@@ -788,6 +870,7 @@ function draw(now){
     ctx.strokeText(p.text,W/2,py);ctx.fillStyle=p.color;ctx.fillText(p.text,W/2,py);
     ctx.restore();
   });
+  drawBird(now);
   if(luckFlash>0){
     ctx.save();ctx.globalAlpha=luckFlash*0.35;ctx.fillStyle="#ffe98a";
     ctx.fillRect(0,0,W,H);ctx.restore();
@@ -994,6 +1077,15 @@ function frame(now){
   popups.forEach(function(p){p.t+=dt/16;});
   if(skillBanner){skillBanner.t+=dt/16;if(skillBanner.t>85)skillBanner=null;}
   if(luckFlash>0)luckFlash=Math.max(0,luckFlash-dt*0.0016);
+  if(bird){
+    bird.t+=dt;
+    bird.x+=bird.dir*(W/4200)*dt*(bird.claimed?1.8:1);
+    if(bird.claimed)bird.y-=dt*0.16;
+    if(bird.x<-110||bird.x>W+110){
+      if(!bird.claimed&&state!=="over")popup("蒜鸟飞走啦，没点到","#d7deeb");
+      bird=null;
+    }
+  }
   popups=popups.filter(function(p){return p.t<58;});
   if(state==="over"){
     var tier2=tierOf(finalScore);
@@ -1014,5 +1106,5 @@ requestAnimationFrame(frame);
 })();
 </script>
 
-<div class="foot">叠得越正分越高 · 每过15分难度提升<br>成绩自动上在线排行榜，点右上角🏆查看排名</div>
+<div class="foot">叠得越正分越高 · 每过20分难度提升<br>成绩自动上在线排行榜，点右上角🏆查看排名</div>
 </body></html>
