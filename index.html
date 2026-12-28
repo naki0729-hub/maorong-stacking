@@ -22,13 +22,23 @@
     <div class="pill" id="score">0 分</div>
     <div class="pill" id="best">纪录 0</div>
     <div class="pill" id="level">Lv.1</div>
+    <div class="pill" id="shield" style="display:none">🛡×0</div>
     <div class="sp"></div>
     <button class="iconbtn" id="soundBtn" title="音效">♪</button>
     <button class="iconbtn" id="rankBtn" title="排名">🏆</button>
     <button class="iconbtn" id="restartBtn" title="重开">↻</button>
   </div>
+  <div id="challengeBar" style="display:none;background:#fff3c9;border:1.5px solid #f0c94a;border-radius:12px;padding:7px 12px;margin:2px 0 8px;font-size:14px;font-weight:800;text-align:center"></div>
   <div class="stage" id="stage"><canvas id="cv"></canvas></div>
-  <div class="hint">爪子左右移动时，点一下画面把毛绒放下去，叠得越正越稳 · 每过10分难度提升</div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <button id="shareBtn" style="flex:1;padding:10px;border-radius:999px;border:none;background:#ff6b9d;color:#fff;font-size:15px;font-weight:800;cursor:pointer">📸 生成战绩图</button>
+    <button id="challengeBtn" style="flex:1;padding:10px;border-radius:999px;border:none;background:#57b6ff;color:#fff;font-size:15px;font-weight:800;cursor:pointer">🔗 复制挑战链接</button>
+  </div>
+  <div id="sharePanel" style="display:none;margin-top:8px;text-align:center">
+    <img id="shareImg" style="max-width:78%;border-radius:16px;box-shadow:0 8px 24px rgba(38,50,74,.25)">
+    <div style="font-size:12px;color:#5b6b8c;margin-top:5px">长按图片保存，发到群里晒一晒</div>
+  </div>
+  <div class="hint">点一下画面把毛绒放下去 · 每过10分难度提升<br>蓝莓稳固 · 草莓轻飘 · 汽水气泡双倍 · 葡萄连串 · 苹果幸运 · 番茄软乎</div>
   <div id="rankPanel" style="display:none;background:rgba(255,255,255,.88);border:1.5px solid rgba(38,50,74,.14);border-radius:16px;padding:12px 14px;margin-top:8px">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <b style="font-size:15px">🏆 玩家排名</b><span id="rankSource" style="font-size:12px;color:#5b6b8c">在线 · 所有人可见</span><span style="flex:1"></span>
@@ -229,6 +239,22 @@ var tower=[],falling=null,particles=[],popups=[],debris=[];
 var state="ready"; /* ready | falling | over */
 var current=null,nextType=null,combo=0,lean=0,cameraY=0,shake=0,clawOpen=0,overAt=0,newRecord=false;
 var score=0,finalScore=0,finalLayers=0,fireworks=[],confetti=[],lastFirework=0,viewScale=1,myRank=0;
+var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="";
+var SKILL={apple:"幸运",grape:"连串",soda:"气泡双倍",tomato:"软乎",blueberry:"稳固",strawberry:"轻飘"};
+function updateShield(){
+  var el=document.getElementById("shield");
+  el.style.display=shield>0?"":"none";el.textContent="🛡×"+shield;
+}
+function rollEvent(){
+  roundEvent=null;
+  if(tower.length>=5){
+    var r=Math.random();
+    if(r<0.16){roundEvent=Math.random()<0.5?"windL":"windR";
+      setTimeout(function(){popup(roundEvent==="windL"?"💨 风来了 ←":"💨 风来了 →","#bfe6ff");noiseBurst(0,.5,.05,1400);},350);}
+    else if(r<0.27){roundEvent="fast";
+      setTimeout(function(){popup("⚡ 爪子故障加速！","#ffd93d");tone(990,0,.12,"square",.05);},350);}
+  }
+}
 var t0=performance.now();
 
 function randType(exclude){
@@ -239,9 +265,11 @@ function reset(){
   tower=[];falling=null;particles=[];popups=[];debris=[];
   combo=0;lean=0;cameraY=0;shake=0;state="ready";newRecord=false;
   score=0;finalScore=0;finalLayers=0;fireworks=[];confetti=[];
+  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;
   scoreEl.textContent="0 分";document.getElementById("level").textContent="Lv.1";
   current=randType(null);nextType=randType(current);
   layersEl.textContent="0 层";
+  document.getElementById("sharePanel").style.display="none";
 }
 document.getElementById("nameInput").value=playerName;
 document.getElementById("nameInput").addEventListener("change",function(){
@@ -254,21 +282,87 @@ document.getElementById("rankBtn").addEventListener("click",function(e){
   renderBoard();fetchBoard();
 });
 renderBoard();fetchBoard();
+/* challenge link */
+try{
+  var qs=new URLSearchParams(location.search);
+  challengeScore=parseInt(qs.get("challenge")||"0",10)||0;
+  challengeName=(qs.get("name")||"").slice(0,12);
+  if(challengeScore>0){
+    var cb=document.getElementById("challengeBar");
+    cb.style.display="block";
+    cb.textContent="🎯 "+(challengeName||"朋友")+" 叠了 "+challengeScore+" 分，你能超过吗？";
+  }
+}catch(e){}
+function shareUrl(){
+  var base=(location.protocol==="http:"||location.protocol==="https:")
+    ?location.origin+location.pathname
+    :"https://naki0729-hub.github.io/maorong-stacking/";
+  var sc=finalScore||score;
+  return base+"?challenge="+sc+"&name="+encodeURIComponent(playerName||"nk");
+}
+document.getElementById("challengeBtn").addEventListener("click",function(e){
+  e.stopPropagation();
+  var url=shareUrl(),btn=this;
+  var text="我叠了 "+(finalScore||score)+" 分！来毛绒叠叠乐挑战我："+url;
+  function done(){btn.textContent="✅ 已复制，发给朋友吧";setTimeout(function(){btn.textContent="🔗 复制挑战链接";},2200);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){prompt("复制这条挑战链接",text);});
+  }else{prompt("复制这条挑战链接",text);}
+});
+document.getElementById("shareBtn").addEventListener("click",function(e){
+  e.stopPropagation();
+  var sc=finalScore||score,lv=finalLayers||tower.length;
+  var tier=tierOf(sc),T=TIERS[tier];
+  var c=document.createElement("canvas");c.width=750;c.height=1000;
+  var x=c.getContext("2d");
+  var g=x.createLinearGradient(0,0,0,1000);
+  g.addColorStop(0,rgb(T.top));g.addColorStop(1,rgb(T.bot));
+  x.fillStyle=g;x.fillRect(0,0,750,1000);
+  x.textAlign="center";x.fillStyle="#fff";
+  x.font="900 54px 'PingFang SC',sans-serif";x.fillText("毛绒叠叠乐",375,110);
+  x.font="800 34px 'PingFang SC',sans-serif";x.fillText(T.title,375,175);
+  x.font="900 130px 'PingFang SC',sans-serif";
+  x.fillStyle=tier===3?"#ffd93d":"#fff";x.fillText(sc+" 分",375,330);
+  x.font="800 36px 'PingFang SC',sans-serif";x.fillStyle="#fff";
+  x.fillText((playerName||"nk")+" · 叠了 "+lv+" 层"+(myRank?" · 排名第 "+myRank:""),375,400);
+  if(challengeScore>0)x.fillText(sc>challengeScore?"🎉 战胜了 "+(challengeName||"朋友")+" 的 "+challengeScore+" 分！":"还差 "+(challengeScore-sc+1)+" 分超过 "+(challengeName||"朋友"),375,458);
+  NAMES.forEach(function(n,i){
+    var img=images[n];if(img&&img.complete)x.drawImage(img,45+i*112,540,104,104);
+  });
+  x.fillStyle="rgba(255,255,255,.9)";roundRectOn(x,75,700,600,150,24);x.fill();
+  x.fillStyle="#26324a";x.font="800 30px 'PingFang SC',sans-serif";
+  x.fillText("来挑战我，看谁叠得高",375,762);
+  x.font="700 25px sans-serif";x.fillStyle="#5b6b8c";
+  x.fillText("naki0729-hub.github.io/maorong-stacking",375,808);
+  x.font="700 24px 'PingFang SC',sans-serif";
+  x.fillText("好险穷哈 · 稳住哟 · 正中 Beautiful · 塌塔嗷呜~",375,925);
+  var url=c.toDataURL("image/png");
+  var panel=document.getElementById("sharePanel");
+  document.getElementById("shareImg").src=url;
+  panel.style.display="block";
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+});
+function roundRectOn(x,px,py,w,h,r){
+  x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);
+  x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);
+  x.arcTo(px,py,px+w,py,r);x.closePath();
+}
 document.getElementById("restartBtn").addEventListener("click",function(e){e.stopPropagation();reset();});
 
 function topX(){return tower.length?tower[tower.length-1].x:0;}
 function diffLevel(){return Math.floor(score/10);}
 function clawPos(now){
   var lv=diffLevel();
-  var speed=(0.00135+Math.min(tower.length,40)*0.00004)*(1+lv*0.13);
+  var speed=(0.00135+Math.min(tower.length,40)*0.00004)*(1+lv*0.13)*(roundEvent==="fast"?1.7:1);
   var range=W*Math.min(0.43,0.34+lv*0.009);
   var wobble=Math.sin(now*speed*2.7)*Math.min(16,lv*2.2);
-  return {x:W/2+Math.sin(now*speed)*range+wobble,y:64};
+  var wind=(roundEvent==="windL"?-1:roundEvent==="windR"?1:0)*22;
+  return {x:W/2+Math.sin(now*speed)*range+wobble+wind,y:64};
 }
 function drop(now){
   if(state!=="ready")return;
   var c=clawPos(now);
-  falling={type:current,x:c.x-W/2,y:worldTopY()+ (H*0.30),vy:0,rot:0,vr:0,squash:0};
+  falling={type:current,golden:currentGolden,x:c.x-W/2,y:worldTopY()+ (H*0.30),vy:0,rot:0,vr:0,squash:0};
   /* falling.y is world height of plush center; start above tower */
   falling.y=towerTopWorld()+H*0.34;
   state="falling";clawOpen=1;tone(720,0,.22,"sine",.06,240);noiseBurst(0,.16,.03,1800);
@@ -320,38 +414,67 @@ function spawnFirework(){
 function land(){
   var offset=falling.x-topX();
   var tol=SIZE*Math.max(0.37,0.46-diffLevel()*0.009);
+  if(falling.type==="blueberry")tol*=1.35;
+  if(falling.golden)tol*=0.82;
   var landY=towerTopWorld()+LAYER_H/2;
-  if(Math.abs(offset)>tol){collapse(falling,offset);return;}
+  if(Math.abs(offset)>tol){
+    if(shield>0){
+      shield--;updateShield();
+      falling.x=topX()+offset*0.3;offset=falling.x-topX();lean*=0.4;
+      popup("🛡 护盾扶正！","#8fd8ff");burst(W/2+offset,screenY(landY),"star",14);
+      tone(880,0,.2,"sine",.11);tone(1318,.1,.25,"sine",.1);
+    }else{collapse(falling,offset);return;}
+  }
   var perfect=Math.abs(offset)<=SIZE*0.13;
-  var good=Math.abs(offset)<=SIZE*0.30;
-  tower.push({type:falling.type,x:falling.x,tilt:offset/SIZE*0.35,squash:1,born:performance.now()});
+  var good=Math.abs(offset)<=SIZE*(falling.type==="tomato"?0.36:0.30);
+  var ftype=falling.type,fgolden=falling.golden;
+  tower.push({type:ftype,golden:fgolden,x:falling.x,tilt:offset/SIZE*0.35,squash:ftype==="soda"?1.6:1,born:performance.now()});
   falling=null;
   var pts;
   tone(150,0,.14,"sine",.14,70);
   if(perfect){
     combo++;pts=5+Math.min(5,combo-1);lean*=0.45;
+    if(ftype==="soda")pts*=2;
+    if(ftype==="grape")pts+=combo;
+    if(combo===3||combo===6||combo===9){
+      if(shield<2){shield++;updateShield();
+        setTimeout(function(){popup("🛡 获得护盾！","#8fd8ff");},500);}
+    }
     popup((combo>=2?("正中！连中 "+combo+" 次"):"正中！")+" +"+pts,"#ffd93d");
     burst(W/2+offset,screenY(landY),"heart",12);
     playVoice("beautiful",1+Math.min(combo-1,6)*0.045,0.98);
     var base=1318*Math.pow(1.059,Math.min(combo,8));
     tone(base,0,.18,"sine",.045);tone(base*1.5,.09,.2,"sine",.035);
   }else if(good){
-    combo=0;pts=3;lean+=offset/SIZE*0.16;
+    combo=0;pts=3+(ftype==="grape"?1:0);
+    lean+=offset/SIZE*0.16*(ftype==="blueberry"?0.6:ftype==="tomato"?0.75:1);
     popup("稳住！ +"+pts,"#b8f1cc");burst(W/2+offset,screenY(landY),"star",7);
     playVoice("yo",1.0,0.92);
   }else{
-    combo=0;pts=2;lean+=offset/SIZE*0.34;
+    combo=0;pts=2;
+    lean+=offset/SIZE*0.34*(ftype==="soda"?1.6:ftype==="blueberry"?0.6:ftype==="tomato"?0.75:1);
     popup("好险！穷哈！ +"+pts,"#ffb3ab");burst(W/2+offset,screenY(landY),"sweat",8);
     playVoice("qiongha",1.0,1.0);shake=Math.min(7,3+Math.abs(lean)*8);
   }
+  if(fgolden){pts*=2;setTimeout(function(){popup("✨ 金色团子双倍！","#ffd93d");},380);}
+  if(ftype==="apple"&&Math.random()<0.3){pts+=3;
+    setTimeout(function(){popup("🍎 幸运 +3","#ffb3ab");},700);}
   var prevLv=diffLevel();score+=pts;scoreEl.textContent=score+" 分";
   document.getElementById("level").textContent="Lv."+(diffLevel()+1);
   if(diffLevel()>prevLv){
     setTimeout(function(){popup("难度提升！Lv."+(diffLevel()+1),"#ff9f68");tone(523,0,.14,"triangle",.1);tone(784,.1,.18,"triangle",.1);},450);
   }
   layersEl.textContent=tower.length+" 层";
-  if(Math.abs(lean)>0.62){collapse(null,lean*SIZE);return;}
-  current=nextType;nextType=randType(current);
+  if(Math.abs(lean)>0.62){
+    if(shield>0){shield--;updateShield();lean*=0.35;
+      popup("🛡 护盾扶正！","#8fd8ff");tone(880,0,.2,"sine",.11);}
+    else{collapse(null,lean*SIZE);return;}
+  }
+  current=nextType;currentGolden=nextGolden;
+  nextType=randType(current);
+  nextGolden=(tower.length>0&&(tower.length+1)%10===0);
+  if(nextGolden)setTimeout(function(){popup("✨ 金色团子来了！","#ffd93d");},600);
+  rollEvent();
   state="ready";
 }
 function collapse(extra,offset){
@@ -364,10 +487,10 @@ function collapse(extra,offset){
   setTimeout(function(){jingle(tier);},2000);
   if(tier>=2)spawnConfetti(tier===3?130:70);
   var pieces=tower.slice();
-  if(extra)pieces.push({type:extra.type,x:extra.x});
+  if(extra)pieces.push({type:extra.type,golden:extra.golden,x:extra.x});
   debris=pieces.map(function(p,i){
     var dir=(offset>=0?1:-1);
-    return {type:p.type,x:p.x,y:i*LAYER_H+LAYER_H/2,
+    return {type:p.type,golden:p.golden,x:p.x,y:i*LAYER_H+LAYER_H/2,
       vx:dir*(0.6+Math.random()*2.2)*(0.4+i/Math.max(1,pieces.length)),
       vy:1+Math.random()*2,rot:(p.tilt||0),vr:dir*(0.02+Math.random()*0.05)};
   });
@@ -408,9 +531,14 @@ function drawCloud(x,y,s,alpha){
   });
   ctx.restore();
 }
-function drawPlush(type,cx,cy,size,rot,squash){
+function drawPlush(type,cx,cy,size,rot,squash,golden){
   var img=images[type];if(!img||!img.complete)return;
   ctx.save();ctx.translate(cx,cy);ctx.rotate(rot||0);
+  if(golden){
+    var gg=ctx.createRadialGradient(0,0,size*0.1,0,0,size*0.72);
+    gg.addColorStop(0,"rgba(255,217,61,.55)");gg.addColorStop(1,"rgba(255,217,61,0)");
+    ctx.fillStyle=gg;ctx.beginPath();ctx.arc(0,0,size*0.72,0,6.29);ctx.fill();
+  }
   var sq=squash||0;
   ctx.scale(1+sq*0.16,1-sq*0.18);
   ctx.drawImage(img,-size/2,-size/2,size,size);
@@ -425,7 +553,7 @@ function drawClaw(x,y,open,now){
   ctx.fillStyle="rgba(38,50,74,.85)";ctx.fillRect(0,14,W,10);
   ctx.fillStyle="#ffd93d";
   for(var i=0;i<W;i+=26)ctx.fillRect(i,14,13,10);
-  ctx.fillStyle="#ff6b9d";roundRect(x-30,22,60,26,9);ctx.fill();
+  ctx.fillStyle=combo>=5?"#f5b301":"#ff6b9d";roundRect(x-30,22,60,26,9);ctx.fill();
   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,35,7,0,6.29);ctx.fill();
   ctx.fillStyle="#ff6b9d";ctx.beginPath();ctx.arc(x,35,3.5,0,6.29);ctx.fill();
   ctx.strokeStyle="rgba(38,50,74,.7)";ctx.lineWidth=3;
@@ -486,14 +614,18 @@ function draw(now){
     var leanX=lean*i*i*0.55+sway*i*3;
     if(p.squash>0)p.squash=Math.max(0,p.squash-0.045);
     var sq=Math.sin(Math.min(1,1-p.squash)*Math.PI)*p.squash;
-    drawPlush(p.type,W/2+p.x+leanX,screenY(wy),SIZE,p.tilt+lean*0.05*i,sq);
+    drawPlush(p.type,W/2+p.x+leanX,screenY(wy),SIZE,p.tilt+lean*0.05*i,sq,p.golden);
   });
-  debris.forEach(function(d){drawPlush(d.type,W/2+d.x,screenY(d.y),SIZE,d.rot,0);});
+  debris.forEach(function(d){drawPlush(d.type,W/2+d.x,screenY(d.y),SIZE,d.rot,0,d.golden);});
   if(state==="ready"){
     var c=clawPos(now);
     var swing=Math.sin(now*0.0016)*0.06;
-    drawPlush(current,c.x,c.y+58,SIZE,swing,0);
+    drawPlush(current,c.x,c.y+58,SIZE,swing,0,currentGolden);
     drawClaw(c.x,c.y,clawOpen,now);
+    ctx.save();ctx.textAlign="center";ctx.font="800 12px 'PingFang SC',sans-serif";
+    var tag=(currentGolden?"✨金色·":"")+LABEL[current]+"·"+SKILL[current];
+    ctx.fillStyle="rgba(38,50,74,.72)";roundRect(c.x-46,c.y+94,92,20,10);ctx.fill();
+    ctx.fillStyle="#fff";ctx.fillText(tag,c.x,c.y+108);ctx.restore();
     ctx.save();ctx.fillStyle="rgba(255,255,255,.65)";
     for(var dy=c.y+118;dy<H*0.74-10;dy+=20){ctx.beginPath();ctx.arc(c.x,dy,3,0,6.29);ctx.fill();}
     ctx.restore();
@@ -501,13 +633,13 @@ function draw(now){
     ctx.fillStyle="rgba(255,255,255,.8)";roundRect(10,44,74,52,13);ctx.fill();
     ctx.fillStyle="#26324a";ctx.font="700 11px sans-serif";ctx.textAlign="left";
     ctx.fillText("下一个",18,60);
-    drawPlush(nextType,62,76,34,0,0);
+    drawPlush(nextType,62,76,34,0,0,nextGolden);
     ctx.restore();
   }else if(state!=="over"){
     var c2=clawPos(now);
     drawClaw(c2.x,c2.y,clawOpen,now);
   }
-  if(falling)drawPlush(falling.type,W/2+falling.x,screenY(falling.y),SIZE,falling.rot,-0.35);
+  if(falling)drawPlush(falling.type,W/2+falling.x,screenY(falling.y),SIZE,falling.rot,-0.35,falling.golden);
   ctx.restore();
   particles.forEach(function(p){
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.max(0,1-p.t/42);
@@ -574,13 +706,13 @@ function draw(now){
     /* ranking card */
     if(board.length){
       ctx.save();
-      ctx.fillStyle="rgba(255,255,255,.88)";roundRect(W/2-140,296,280,118,16);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.88)";roundRect(W/2-140,314,280,104,16);ctx.fill();
       ctx.fillStyle="#26324a";ctx.font="900 15px 'PingFang SC',sans-serif";ctx.textAlign="center";
-      ctx.fillText("🏆 玩家排名"+(myRank?" · 你第 "+myRank+" 名":""),W/2,320);
+      ctx.fillText("🏆 玩家排名"+(myRank?" · 你第 "+myRank+" 名":""),W/2,336);
       ctx.font="700 14px 'PingFang SC',sans-serif";
       board.slice(0,4).forEach(function(r,i){
         ctx.fillStyle=(i+1===myRank)?"#d97706":"#42506e";
-        ctx.fillText((i+1)+". "+r.name+"  "+r.score+" 分 · "+r.layers+" 层",W/2,344+i*19);
+        ctx.fillText((i+1)+". "+r.name+"  "+r.score+" 分 · "+r.layers+" 层",W/2,358+i*17);
       });
       ctx.restore();
     }
@@ -634,11 +766,17 @@ function draw(now){
       ctx.fillText("纪录 "+bestScore+" 分",W/2,252);
     }
     /* tier progress hint */
+    if(challengeScore>0){
+      ctx.font="800 15px 'PingFang SC',sans-serif";
+      var cmsg=finalScore>challengeScore?"🎉 战胜挑战！超过 "+(challengeName||"朋友")+" 的 "+challengeScore+" 分"
+        :"挑战 "+(challengeName||"朋友")+" 的 "+challengeScore+" 分，还差 "+(challengeScore-finalScore+1)+" 分";
+      ctx.strokeText(cmsg,W/2,280);ctx.fillStyle="#ffd93d";ctx.fillText(cmsg,W/2,280);
+    }
     var nextAt=[25,50,100][tier];
     if(nextAt){
       ctx.font="700 13px 'PingFang SC',sans-serif";
-      ctx.strokeText("再得 "+(nextAt-finalScore)+" 分解锁下一幕",W/2,280);
-      ctx.fillStyle="rgba(255,255,255,.85)";ctx.fillText("再得 "+(nextAt-finalScore)+" 分解锁下一幕",W/2,280);
+      ctx.strokeText("再得 "+(nextAt-finalScore)+" 分解锁下一幕",W/2,challengeScore>0?302:280);
+      ctx.fillStyle="rgba(255,255,255,.85)";ctx.fillText("再得 "+(nextAt-finalScore)+" 分解锁下一幕",W/2,challengeScore>0?302:280);
     }
     ctx.fillStyle="#ffd93d";roundRect(W/2-86,H-64,172,48,24);ctx.fill();
     ctx.fillStyle="#26324a";ctx.font="900 19px 'PingFang SC',sans-serif";
@@ -691,8 +829,10 @@ function frame(now){
   var targetScale=state==="over"?Math.max(0.42,Math.min(1,(H*0.70)/Math.max(1,debris.length*LAYER_H+SIZE))):1;
   viewScale+=(targetScale-viewScale)*Math.min(1,dt*0.004);
   if(falling){
-    falling.vy+=0.55*(dt/16);
+    falling.vy+=0.55*(falling.type==="strawberry"?0.55:1)*(dt/16);
     falling.y-=falling.vy*(dt/16);
+    if(roundEvent==="windL")falling.x-=0.4*(dt/16);
+    if(roundEvent==="windR")falling.x+=0.4*(dt/16);
     falling.rot=Math.sin(now*0.01)*0.05;
     var landCenter=towerTopWorld()+LAYER_H/2;
     if(falling.y<=landCenter){falling.y=landCenter;land();}
