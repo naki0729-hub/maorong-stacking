@@ -24,6 +24,8 @@
     <div class="pill" id="level">Lv.1</div>
     <div class="pill" id="shield" style="display:none">🛡×0</div>
     <div class="sp"></div>
+    <button class="iconbtn" id="pauseBtn" title="暂停">⏸</button>
+    <button class="iconbtn" id="helpBtn" title="玩法">?</button>
     <button class="iconbtn" id="soundBtn" title="音效">♪</button>
     <button class="iconbtn" id="rankBtn" title="排名">🏆</button>
     <button class="iconbtn" id="restartBtn" title="重开">↻</button>
@@ -43,6 +45,19 @@
     <div style="font-size:12px;color:#5b6b8c;margin-top:5px">长按图片保存，发到群里晒一晒</div>
   </div>
   <div class="hint">点一下画面把毛绒放下去 · 每过20分难度提升<br>🫐蓝莓超稳 · 🍓草莓飘慢 · 🥤汽水正中分翻倍 · 🍇葡萄连串加分 · 🍎苹果幸运+4 · 🍅番茄软乎不晃<br>🧄蒜鸟叼道具飞过时手快点它：⭐+10 · 🧲自动正中 · 🛡护盾 · ⚖️扶正 · 🐌慢动作</div>
+  <div id="helpPanel" style="display:none;background:rgba(255,255,255,.94);border:1.5px solid rgba(38,50,74,.14);border-radius:16px;padding:14px 16px;margin-top:8px;font-size:14px;line-height:1.85">
+    <b style="font-size:16px">❓ 玩法图鉴</b><br>
+    点一下画面，爪子松开把毛绒叠到塔上；叠得越正分越高，连中还有护盾。<br>
+    🫐<b>蓝莓</b>超稳容错大 · 🍓<b>草莓</b>飘得慢、正中判定宽<br>
+    🥤<b>汽水</b>正中分数翻倍、没正中更晃 · 🍇<b>葡萄</b>快速连串来三只<br>
+    🍎<b>苹果</b>一半概率幸运+4 · 🍅<b>番茄</b>软乎乎不晃<br>
+    🐱<b>左小咪</b>每30分来袭，又大又重判定严格，叠稳+6<br>
+    🧄<b>蒜鸟</b>叼道具飞过，手快点它才生效：⭐+10 🧲自动正中 🛡护盾 ⚖️扶正 🐌慢动作<br>
+    💨起风会把团子吹偏（草莓最明显）· ✨每10层金色团子双倍分但更滑<br>
+    📅每日挑战：今天所有人同一串团子，比今日榜<br>
+    <b style="font-size:15px">🏅 成就墙</b>
+    <div id="achList"></div>
+  </div>
   <div id="rankPanel" style="display:none;background:rgba(255,255,255,.88);border:1.5px solid rgba(38,50,74,.14);border-radius:16px;padding:12px 14px;margin-top:8px">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <b style="font-size:15px">🏆 玩家排名</b><span id="rankSource" style="font-size:12px;color:#5b6b8c">在线 · 所有人可见</span><span style="flex:1"></span>
@@ -59,6 +74,7 @@ var AUDIO={"yo": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYzLjE
 var NAMES=["apple","grape","soda","tomato","blueberry","strawberry"];
 var LABEL={apple:"苹果",grape:"葡萄",soda:"汽水",tomato:"番茄",blueberry:"蓝莓",strawberry:"草莓",cat:"左小咪",star:"星星",magnet:"磁铁",shielditem:"护盾",balance:"扶正",slow:"慢动作"};
 var images={};
+var qrImg=new Image();qrImg.src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANIAAADSAQAAAAAX4qPvAAABhUlEQVR42s1YWwrDMAwzywFyJF89R+oBAp4lJWw/+x0qI5R2H8K2Hm7Uz2uF07sduOrJjRN/3XPh0Vyv+H39+13sCbhAO4FQOHWa4Vxdukbb56jSk83TEWc3vXATkc440Wi1PnKUJ07MZ/OoSTSeHKCS5Xzeqn7/DPkufbrzCTbFPJrlqEuzBlrfw1lofc+AHU7IEeiD+ewHSTaFYT3Bd9WwSwpOCbzbfK6GB9nsSkaotryxqye16DOfmgQ/f0c9GUKyDmDc2+mSFL7hsYagf88nXcmtnpueLnWiyGdY+rsafST08Cj9fDMvyFDrx5Umt/lU68Ed6pIE3w4nw9I451k6tqF+QuGDOg9shUifdE+7XEc/ihOT6J5MznZ8p3XK3OVKwOyZlwQszk63wjAvnURH1jOL8nHa5nktxVT40vZhuB8pgTRIbceG+fPsm1U3IZfyvCGPlOcpR6WM56ifn+8MzJ/M9r44Hy0gcUFWmH4PkWku2b2lfn67p/hejPeO+mn/PfkNzoMMLo5Q59kAAAAASUVORK5CYII=";
 NAMES.concat(["cat"]).forEach(function(n){var i=new Image();i.src=IMGS[n];images[n]=i;});
 
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
@@ -82,6 +98,21 @@ function saveBest(){
       window.hatchWidget.setState({best:best,bestScore:bestScore,board:board,playerName:playerName,stats:stats});
     }
   }catch(e){}
+}
+function renderAchievements(){
+  var el=document.getElementById("achList");if(!el)return;
+  var list=[
+    ["👑 Beautiful大师","连中9次",stats.maxCombo,9],
+    ["🎯 连中高手","连中6次",stats.maxCombo,6],
+    ["🐱 左小咪饲养员","接住左小咪5次",stats.cat,5],
+    ["🧄 蒜鸟之友","点到蒜鸟10次",stats.bird,10],
+    ["🧄 蒜鸟熟人","点到蒜鸟3次",stats.bird,3],
+    ["😱 穷哈常客","好险10次",stats.barely,10]
+  ];
+  el.innerHTML=list.map(function(a){
+    var done=a[2]>=a[3];
+    return "<div style='opacity:"+(done?1:.55)+"'>"+(done?"✅":"⬜")+" <b>"+a[0]+"</b> · "+a[1]+"（"+Math.min(a[2],a[3])+"/"+a[3]+"）</div>";
+  }).join("");
 }
 function myTitle(){
   if(stats.maxCombo>=9)return "👑Beautiful大师";
@@ -271,7 +302,7 @@ var tower=[],falling=null,particles=[],popups=[],debris=[];
 var state="ready"; /* ready | falling | over */
 var current=null,nextType=null,combo=0,lean=0,cameraY=0,shake=0,clawOpen=0,overAt=0,newRecord=false;
 var score=0,finalScore=0,finalLayers=0,fireworks=[],confetti=[],lastFirework=0,viewScale=1,myRank=0;
-var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0,bird=null,magnetNext=false,bounceT=0,slowmo=0,runApple=0,runLuck=0,dailyMode=false,dailyRng=null;
+var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0,bird=null,magnetNext=false,bounceT=0,slowmo=0,runApple=0,runLuck=0,dailyMode=false,dailyRng=null,paused=false;
 var stats={barely:0,maxCombo:0,cat:0,bird:0};
 var ITEMS=["star","magnet","shielditem","balance","slow"];
 var ITEM_EMOJI={star:"⭐",magnet:"🧲",shielditem:"🛡",balance:"⚖️",slow:"🐌"};
@@ -395,11 +426,16 @@ document.getElementById("shareBtn").addEventListener("click",function(e){
   NAMES.forEach(function(n,i){
     var img=images[n];if(img&&img.complete)x.drawImage(img,45+i*112,540,104,104);
   });
-  x.fillStyle="rgba(255,255,255,.9)";roundRectOn(x,75,700,600,150,24);x.fill();
-  x.fillStyle="#26324a";x.font="800 30px 'PingFang SC',sans-serif";
-  x.fillText("来挑战我，看谁叠得高",375,762);
-  x.font="700 25px sans-serif";x.fillStyle="#5b6b8c";
-  x.fillText("naki0729-hub.github.io/maorong-stacking",375,808);
+  x.fillStyle="rgba(255,255,255,.94)";roundRectOn(x,75,672,600,178,24);x.fill();
+  if(qrImg.complete&&qrImg.naturalWidth)x.drawImage(qrImg,105,690,142,142);
+  x.textAlign="left";
+  x.fillStyle="#26324a";x.font="800 32px 'PingFang SC',sans-serif";
+  x.fillText("扫码来挑战我",275,748);
+  x.font="700 26px 'PingFang SC',sans-serif";x.fillStyle="#5b6b8c";
+  x.fillText("看谁叠得高",275,790);
+  x.font="600 20px sans-serif";
+  x.fillText("naki0729-hub.github.io/maorong-stacking",275,824);
+  x.textAlign="center";
   x.font="700 24px 'PingFang SC',sans-serif";
   x.font="800 27px 'PingFang SC',sans-serif";x.fillStyle="#fff";
   x.fillText("🍎 苹果 "+runApple+" 只 · 🍀 幸运触发 "+runLuck+" 次",375,895);
@@ -417,6 +453,15 @@ function roundRectOn(x,px,py,w,h,r){
   x.arcTo(px,py,px+w,py,r);x.closePath();
 }
 document.getElementById("restartBtn").addEventListener("click",function(e){e.stopPropagation();reset();});
+document.getElementById("pauseBtn").addEventListener("click",function(e){
+  e.stopPropagation();paused=!paused;this.textContent=paused?"▶️":"⏸";
+});
+document.getElementById("helpBtn").addEventListener("click",function(e){
+  e.stopPropagation();
+  var el=document.getElementById("helpPanel");
+  el.style.display=el.style.display==="none"?"block":"none";
+  renderAchievements();
+});
 document.getElementById("dailyBtn").addEventListener("click",function(e){
   e.stopPropagation();
   dailyMode=!dailyMode;
@@ -461,17 +506,20 @@ function towerTopWorld(){return tower.length*LAYER_H;}
 function worldTopY(){return towerTopWorld();}
 
 stage.addEventListener("pointerdown",function(e){
+  if(paused){paused=false;document.getElementById("pauseBtn").textContent="⏸";return;}
   e.preventDefault();
   if(bird&&!bird.claimed&&state!=="over"){
     var rect=stage.getBoundingClientRect();
     var tx=(e.clientX-rect.left)*(W/rect.width);
     var ty=(e.clientY-rect.top)*(H/rect.height);
-    if(Math.hypot(tx-(bird.x+bird.dir*20),ty-(bird.y+6))<72){
+    var bd=Math.hypot(tx-(bird.x+bird.dir*20),ty-(bird.y+6));
+    if(bd<72){
       bird.claimed=true;stats.bird++;
       burst(bird.x+bird.dir*44,bird.y+16,"star",18);
       applyItem(bird.item);
       return;
     }
+    if(bd<130){popup("差一点点到蒜鸟！","#ffe9a8");return;}
   }
   if(state==="over"){
     if(performance.now()-overAt>2600)reset();
@@ -532,7 +580,8 @@ function maybeBird(){
     bird={x:dir>0?-70:W+70,y:118+Math.random()*46,dir:dir,t:0,claimed:false,speed:spd,
       item:ITEMS[Math.floor(Math.random()*ITEMS.length)]};
     popup(spd>1.8?"🧄 蒜鸟嗖地叼道具飞过来啦，手快点它！":spd<0.85?"🧄 蒜鸟慢悠悠叼道具来啦，点它！":"🧄 蒜鸟叼道具来啦，快点它！","#b8f1cc");
-    tone(990,0,.12,"sine",.06,1320);tone(1320,.12,.14,"sine",.06,990);
+    tone(1560,0,.1,"sine",.05,2090);tone(2090,.11,.12,"sine",.05,1560);
+    tone(1760,.26,.1,"sine",.045,2340);
   }
 }
 function drawBird(now){
@@ -644,7 +693,8 @@ function land(){
   if(ftype==="cat"){pts+=6;stats.cat++;shake=Math.max(shake,5);bounceT=1;
     burst(W/2+offset,screenY(landY)+18,"sweat",10);
     showSkill("🐱 左小咪站稳了 +6","#8a93a6",true);
-    tone(660,0,.16,"sine",.1,520);tone(880,.14,.22,"sine",.09,660);}
+    tone(660,0,.16,"sine",.1,520);tone(880,.14,.22,"sine",.09,660);
+    tone(740,.05,.28,"triangle",.09,1180);tone(1180,.3,.3,"triangle",.07,620);}
   if(isItem(ftype)){
     if(ftype==="star"){pts+=10;showSkill("⭐ 星星道具 +10 分！","#f5b301",true);spawnConfetti(35);}
     else if(ftype==="magnet"){showSkill("🧲 磁铁吸住啦 · 自动正中！","#e74c3c",true);}
@@ -1112,6 +1162,13 @@ function draw(now){
     ctx.restore();
     }
   }
+  if(paused){
+    ctx.save();ctx.fillStyle="rgba(30,38,64,.45)";ctx.fillRect(0,0,W,H);
+    ctx.textAlign="center";ctx.fillStyle="#fff";
+    ctx.font="900 34px 'PingFang SC',sans-serif";ctx.fillText("⏸ 已暂停",W/2,H*0.46);
+    ctx.font="700 16px 'PingFang SC',sans-serif";ctx.fillText("点一下画面继续",W/2,H*0.52);
+    ctx.restore();
+  }
   if(tower.length===0&&state==="ready"){
     ctx.save();ctx.textAlign="center";
     ctx.font="900 21px 'PingFang SC',sans-serif";
@@ -1148,6 +1205,7 @@ function starPath(s){
 var last=performance.now();
 function frame(now){
   var rawDt=Math.min(32,now-last);last=now;
+  if(paused){draw(now);requestAnimationFrame(frame);return;}
   var dt=rawDt;
   if(slowmo>0){slowmo-=rawDt;dt=rawDt*0.32;}
   if(bounceT>0)bounceT=Math.max(0,bounceT-rawDt*0.0022);
