@@ -310,7 +310,7 @@ var tower=[],falling=null,particles=[],popups=[],debris=[];
 var state="ready"; /* ready | falling | over */
 var current=null,nextType=null,combo=0,lean=0,cameraY=0,shake=0,clawOpen=0,overAt=0,newRecord=false;
 var score=0,finalScore=0,finalLayers=0,fireworks=[],confetti=[],lastFirework=0,viewScale=1,myRank=0;
-var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0,bird=null,magnetNext=false,bounceT=0,slowmo=0,runApple=0,runLuck=0,dailyMode=false,dailyRng=null,paused=false;
+var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0,bird=null,magnetNext=false,bounceT=0,slowmo=0,runApple=0,runLuck=0,dailyMode=false,dailyRng=null,paused=false,crazyUntil=0,crazyNext=0;
 var stats={barely:0,maxCombo:0,cat:0,bird:0};
 var ITEMS=["star","magnet","shielditem","balance","slow"];
 var ITEM_EMOJI={star:"⭐",magnet:"🧲",shielditem:"🛡",balance:"⚖️",slow:"🐌"};
@@ -362,7 +362,7 @@ function reset(){
   tower=[];falling=null;particles=[];popups=[];debris=[];
   combo=0;lean=0;cameraY=0;shake=0;state="ready";newRecord=false;
   score=0;finalScore=0;finalLayers=0;fireworks=[];confetti=[];
-  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeStage=0;nextCatAt=30;catPending=false;slowRounds=0;bird=null;magnetNext=false;bounceT=0;slowmo=0;runApple=0;runLuck=0;
+  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeStage=0;nextCatAt=30;catPending=false;slowRounds=0;bird=null;magnetNext=false;bounceT=0;slowmo=0;runApple=0;runLuck=0;crazyUntil=0;crazyNext=performance.now()+18000;
   scoreEl.textContent="0 分";document.getElementById("level").textContent="Lv.1";
   current=randType(null);nextType=randType(current);
   layersEl.textContent="0 层";
@@ -517,7 +517,16 @@ document.getElementById("bgmBtn").addEventListener("click",function(e){
 function topX(){return tower.length?tower[tower.length-1].x:0;}
 function diffLevel(){return Math.floor(score/20);}
 function clawPos(now){
+  if(state==="ready"&&tower.length>=6&&now>crazyNext&&now>crazyUntil&&Math.random()<0.0009){
+    crazyUntil=now+5000;
+    crazyNext=now+26000+Math.random()*22000;
+  }
   var lv=diffLevel();
+  if(now<crazyUntil){
+    var cr=W*0.44;
+    var cx=W/2+Math.sin(now*0.021)*cr+Math.sin(now*0.047)*26+(Math.random()-0.5)*10;
+    return {x:Math.max(36,Math.min(W-36,cx)),y:64+Math.sin(now*0.03)*5,crazy:true};
+  }
   var speed=(0.00135+Math.min(tower.length,40)*0.00004)*(1+lv*0.09)*(roundEvent==="fast"?1.7:1)*(current==="grape"?1.4:1)*(slowRounds>0?0.5:1);
   var range=W*Math.min(0.43,0.34+lv*0.006);
   var wobble=Math.sin(now*speed*2.7)*Math.min(16,lv*1.6);
@@ -998,7 +1007,7 @@ function draw(now){
   debris.forEach(function(d){drawPlush(d.type,W/2+d.x,screenY(d.y),SIZE,d.rot,0,d.golden);});
   if(state==="ready"){
     var c=clawPos(now);
-    var swing=Math.sin(now*0.0016)*0.06;
+    var swing=c.crazy?Math.sin(now*0.02)*0.55:Math.sin(now*0.0016)*0.06;
     drawPlush(current,c.x,c.y+58,SIZE,swing,0,currentGolden);
     drawClaw(c.x,c.y,clawOpen,now);
     ctx.save();ctx.textAlign="center";ctx.font="900 14px 'PingFang SC',sans-serif";
@@ -1295,6 +1304,13 @@ function frame(now){
     var wd=roundEvent==="windL"?-1:1;
     particles.push({x:wd>0?-10:W+10,y:60+Math.random()*H*0.55,
       vx:wd*(5+Math.random()*4),vy:0.3,t:0,kind:"wind",s:16+Math.random()*14,rot:0});
+  }
+  if(performance.now()<crazyUntil&&state==="ready"&&Math.random()<0.65){
+    var cp=clawPos(performance.now());
+    particles.push({x:cp.x+(Math.random()-0.5)*44,y:cp.y-8,vx:(Math.random()-0.5)*3.4,
+      vy:Math.random()*2.2,t:0,kind:"trail",color:Math.random()<0.5?"#ffd93d":"#ff8a5c",
+      s:2.5+Math.random()*3.5,rot:0});
+    if(Math.random()<0.10)tone(1400+Math.random()*900,0,.05,"square",.018,700);
   }
   if(bird){
     bird.t+=dt;
