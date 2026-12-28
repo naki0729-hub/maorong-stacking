@@ -31,6 +31,11 @@
     <button class="iconbtn" id="restartBtn" title="重开">↻</button>
   </div>
   <div id="challengeBar" style="display:none;background:#fff3c9;border:1.5px solid #f0c94a;border-radius:12px;padding:7px 12px;margin:2px 0 8px;font-size:14px;font-weight:800;text-align:center"></div>
+  <div id="nameBar" style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.9);border:1.5px solid rgba(38,50,74,.14);border-radius:999px;padding:6px 8px 6px 16px;margin:2px 0 8px">
+    <span style="font-size:14px;font-weight:800">👤 我的昵称</span>
+    <input id="nameInputTop" maxlength="12" placeholder="起个名字上榜" style="flex:1;min-width:0;padding:7px 12px;border-radius:999px;border:1.5px solid rgba(38,50,74,.2);font-size:15px;font-weight:700">
+    <button id="nameSaveBtn" style="padding:8px 18px;border-radius:999px;border:none;background:#ff6b9d;color:#fff;font-size:14px;font-weight:800;cursor:pointer">保存</button>
+  </div>
   <div class="stage" id="stage"><canvas id="cv"></canvas></div>
   <div style="display:flex;gap:8px;margin-top:8px">
     <button id="shareBtn" style="flex:1;padding:10px;border-radius:999px;border:none;background:#ff6b9d;color:#fff;font-size:15px;font-weight:800;cursor:pointer">📸 生成战绩图</button>
@@ -91,6 +96,7 @@ window.addEventListener("resize",resize);
 
 /* best score persistence via widget state bridge when available */
 var best=0,bestScore=0,board=[],playerName="nk";
+try{var savedName=localStorage.getItem("naihang_name");if(savedName)playerName=savedName;}catch(e){}
 function saveBest(){
   bestEl.textContent="纪录 "+bestScore+" 分";
   try{
@@ -213,7 +219,7 @@ function addToBoard(){
 try{
   if(window.hatchWidget&&window.hatchWidget.getState){
     var st=window.hatchWidget.getState({best:0,bestScore:0,board:[],playerName:'nk',stats:null});
-    if(st&&typeof st.then==="function"){st.then(function(s){if(s){best=s.best||0;bestScore=s.bestScore||0;board=s.board||[];playerName=s.playerName||"nk";if(s.stats)stats=s.stats;bestEl.textContent="纪录 "+bestScore+" 分";var ni=document.getElementById("nameInput");if(ni)ni.value=playerName;renderBoard();}});}
+    if(st&&typeof st.then==="function"){st.then(function(s){if(s){best=s.best||0;bestScore=s.bestScore||0;board=s.board||[];playerName=s.playerName||"nk";if(s.stats)stats=s.stats;bestEl.textContent="纪录 "+bestScore+" 分";var ni=document.getElementById("nameInput");if(ni)ni.value=playerName;var nt=document.getElementById("nameInputTop");if(nt)nt.value=playerName==="nk"?"":playerName;renderBoard();}});}
     else if(st){best=st.best||0;bestScore=st.bestScore||0;board=st.board||[];playerName=st.playerName||"nk";}
   }
 }catch(e){}
@@ -362,9 +368,33 @@ function reset(){
   layersEl.textContent="0 层";
   document.getElementById("sharePanel").style.display="none";
 }
-document.getElementById("nameInput").value=playerName;
+function syncNameInputs(){
+  document.getElementById("nameInput").value=playerName;
+  document.getElementById("nameInputTop").value=playerName==="nk"?"":playerName;
+}
+function setPlayerName(v){
+  playerName=(v||"").trim().slice(0,12)||"nk";
+  try{localStorage.setItem("naihang_name",playerName);}catch(e){}
+  syncNameInputs();saveBest();
+  popup("👤 昵称改成「"+playerName+"」啦","#ffd93d");
+}
+syncNameInputs();
+if(playerName==="nk"){
+  document.getElementById("nameBar").style.border="2px solid #ff6b9d";
+  document.getElementById("nameBar").style.boxShadow="0 0 0 4px rgba(255,107,157,.25)";
+}
+document.getElementById("nameSaveBtn").addEventListener("click",function(e){
+  e.stopPropagation();
+  setPlayerName(document.getElementById("nameInputTop").value);
+  document.getElementById("nameBar").style.border="1.5px solid rgba(38,50,74,.14)";
+  document.getElementById("nameBar").style.boxShadow="none";
+});
+document.getElementById("nameInputTop").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){e.preventDefault();document.getElementById("nameSaveBtn").click();}
+  e.stopPropagation();
+});
 document.getElementById("nameInput").addEventListener("change",function(){
-  playerName=this.value.trim()||"nk";this.value=playerName;saveBest();
+  setPlayerName(this.value);
 });
 document.getElementById("rankBtn").addEventListener("click",function(e){
   e.stopPropagation();
