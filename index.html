@@ -38,7 +38,7 @@
     <img id="shareImg" style="max-width:78%;border-radius:16px;box-shadow:0 8px 24px rgba(38,50,74,.25)">
     <div style="font-size:12px;color:#5b6b8c;margin-top:5px">长按图片保存，发到群里晒一晒</div>
   </div>
-  <div class="hint">点一下画面把毛绒放下去 · 每过10分难度提升<br>🫐蓝莓超稳 · 🍓草莓飘慢 · 🥤汽水正中双倍 · 🍇葡萄连串加分 · 🍎苹果幸运+4 · 🍅番茄软乎不晃</div>
+  <div class="hint">点一下画面把毛绒放下去 · 每过10分难度提升<br>🫐蓝莓超稳 · 🍓草莓飘慢 · 🥤汽水正中分翻倍 · 🍇葡萄连串加分 · 🍎苹果幸运+4 · 🍅番茄软乎不晃</div>
   <div id="rankPanel" style="display:none;background:rgba(255,255,255,.88);border:1.5px solid rgba(38,50,74,.14);border-radius:16px;padding:12px 14px;margin-top:8px">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <b style="font-size:15px">🏆 玩家排名</b><span id="rankSource" style="font-size:12px;color:#5b6b8c">在线 · 所有人可见</span><span style="flex:1"></span>
@@ -240,7 +240,7 @@ var state="ready"; /* ready | falling | over */
 var current=null,nextType=null,combo=0,lean=0,cameraY=0,shake=0,clawOpen=0,overAt=0,newRecord=false;
 var score=0,finalScore=0,finalLayers=0,fireworks=[],confetti=[],lastFirework=0,viewScale=1,myRank=0;
 var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeChain=0;
-var SKILL={apple:"🍎幸运",grape:"🍇连串",soda:"🥤气泡双倍",tomato:"🍅软乎",blueberry:"🫐稳固",strawberry:"🍓轻飘"};
+var SKILL={apple:"🍎幸运",grape:"🍇连串",soda:"🥤正中双倍分",tomato:"🍅软乎",blueberry:"🫐稳固",strawberry:"🍓轻飘"};
 var SKILLCOLOR={apple:"#e74c3c",grape:"#8e5bb5",soda:"#2ea6c8",tomato:"#e85d3d",blueberry:"#4a6fd4",strawberry:"#ff5f8f"};
 var skillBanner=null;
 var TYPE_EMOJI={apple:"🍎",grape:"🍇",soda:"🥤",tomato:"🍅",blueberry:"🫐",strawberry:"🍓"};
@@ -437,7 +437,7 @@ function land(){
   var ftype=falling.type,fgolden=falling.golden;
   if(ftype==="blueberry")showSkill("🫐 蓝莓稳固 · 容错大",SKILLCOLOR.blueberry);
   else if(ftype==="tomato")showSkill("🍅 番茄软乎 · 晃动小",SKILLCOLOR.tomato);
-  else if(ftype==="soda")showSkill(perfect?"🥤 气泡双倍！":"🥤 汽水气泡 · 小心晃",SKILLCOLOR.soda);
+  else if(ftype==="soda")showSkill(perfect?"🥤 汽水正中 · 分数翻倍！":"🥤 汽水没正中 · 不翻倍还更晃",SKILLCOLOR.soda);
   else if(ftype==="grape"&&perfect)showSkill("🍇 葡萄连串 · 额外加分",SKILLCOLOR.grape);
   tower.push({type:ftype,golden:fgolden,x:falling.x,tilt:offset/SIZE*0.35,squash:ftype==="tomato"?1:ftype==="soda"?1.6:1,born:performance.now()});
   falling=null;
@@ -451,7 +451,7 @@ function land(){
       if(shield<2){shield++;updateShield();
         setTimeout(function(){popup("🛡 获得护盾！","#8fd8ff");},500);}
     }
-    popup((combo>=2?("正中！连中 "+combo+" 次"):"正中！")+" +"+pts,"#ffd93d");
+    popup((combo>=2?("正中！连中 "+combo+" 次"):"正中！")+" +"+pts+(ftype==="soda"?"（汽水翻倍）":""),"#ffd93d");
     burst(W/2+offset,screenY(landY),"heart",12);
     playVoice("beautiful",1+Math.min(combo-1,6)*0.045,0.98);
     var base=1318*Math.pow(1.059,Math.min(combo,8));
