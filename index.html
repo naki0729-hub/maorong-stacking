@@ -528,10 +528,10 @@ function maybeBird(){
   if(bird||state!=="ready"||tower.length<4)return;
   if(Math.random()<0.26){
     var dir=Math.random()<0.5?1:-1;
-    var spd=0.6+Math.random()*1.05;
+    var spd=Math.random()<0.35?1.9+Math.random()*0.8:0.6+Math.random()*0.75;
     bird={x:dir>0?-70:W+70,y:118+Math.random()*46,dir:dir,t:0,claimed:false,speed:spd,
       item:ITEMS[Math.floor(Math.random()*ITEMS.length)]};
-    popup(spd>1.25?"🧄 蒜鸟飞快地叼道具来啦，快点它！":spd<0.85?"🧄 蒜鸟慢悠悠叼道具来啦，点它！":"🧄 蒜鸟叼道具来啦，快点它！","#b8f1cc");
+    popup(spd>1.8?"🧄 蒜鸟嗖地叼道具飞过来啦，手快点它！":spd<0.85?"🧄 蒜鸟慢悠悠叼道具来啦，点它！":"🧄 蒜鸟叼道具来啦，快点它！","#b8f1cc");
     tone(990,0,.12,"sine",.06,1320);tone(1320,.12,.14,"sine",.06,990);
   }
 }
@@ -1202,7 +1202,7 @@ function frame(now){
   if(bird){
     bird.t+=dt;
     bird.x+=bird.dir*(W/4200)*dt*(bird.speed||1)*(bird.claimed?1.8:1);
-    if(!bird.claimed&&Math.random()<0.004)bird.speed=0.6+Math.random()*1.05;
+    if(!bird.claimed&&Math.random()<0.004)bird.speed=Math.random()<0.35?1.9+Math.random()*0.8:0.6+Math.random()*0.75;
     if(bird.claimed)bird.y-=dt*0.16;
     if(bird.x<-110||bird.x>W+110){
       if(!bird.claimed&&state!=="over")popup("蒜鸟飞走啦，没点到","#d7deeb");
