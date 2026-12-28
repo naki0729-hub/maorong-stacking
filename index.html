@@ -271,7 +271,7 @@ var tower=[],falling=null,particles=[],popups=[],debris=[];
 var state="ready"; /* ready | falling | over */
 var current=null,nextType=null,combo=0,lean=0,cameraY=0,shake=0,clawOpen=0,overAt=0,newRecord=false;
 var score=0,finalScore=0,finalLayers=0,fireworks=[],confetti=[],lastFirework=0,viewScale=1,myRank=0;
-var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0,bird=null,magnetNext=false,bounceT=0,slowmo=0,dailyMode=false,dailyRng=null;
+var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0,bird=null,magnetNext=false,bounceT=0,slowmo=0,runApple=0,runLuck=0,dailyMode=false,dailyRng=null;
 var stats={barely:0,maxCombo:0,cat:0,bird:0};
 var ITEMS=["star","magnet","shielditem","balance","slow"];
 var ITEM_EMOJI={star:"⭐",magnet:"🧲",shielditem:"🛡",balance:"⚖️",slow:"🐌"};
@@ -323,7 +323,7 @@ function reset(){
   tower=[];falling=null;particles=[];popups=[];debris=[];
   combo=0;lean=0;cameraY=0;shake=0;state="ready";newRecord=false;
   score=0;finalScore=0;finalLayers=0;fireworks=[];confetti=[];
-  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeStage=0;nextCatAt=30;catPending=false;slowRounds=0;bird=null;magnetNext=false;bounceT=0;slowmo=0;
+  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeStage=0;nextCatAt=30;catPending=false;slowRounds=0;bird=null;magnetNext=false;bounceT=0;slowmo=0;runApple=0;runLuck=0;
   scoreEl.textContent="0 分";document.getElementById("level").textContent="Lv.1";
   current=randType(null);nextType=randType(current);
   layersEl.textContent="0 层";
@@ -401,7 +401,10 @@ document.getElementById("shareBtn").addEventListener("click",function(e){
   x.font="700 25px sans-serif";x.fillStyle="#5b6b8c";
   x.fillText("naki0729-hub.github.io/maorong-stacking",375,808);
   x.font="700 24px 'PingFang SC',sans-serif";
-  x.fillText("好险穷哈 · 稳住哟 · 正中 Beautiful · 塌塔嗷呜~",375,925);
+  x.font="800 27px 'PingFang SC',sans-serif";x.fillStyle="#fff";
+  x.fillText("🍎 苹果 "+runApple+" 只 · 🍀 幸运触发 "+runLuck+" 次",375,895);
+  x.font="700 24px 'PingFang SC',sans-serif";
+  x.fillText("好险穷哈 · 稳住哟 · 正中 Beautiful · 塌塔嗷呜~",375,940);
   var url=c.toDataURL("image/png");
   var panel=document.getElementById("sharePanel");
   document.getElementById("shareImg").src=url;
@@ -654,7 +657,8 @@ function land(){
     [880,1174,1568].forEach(function(f,i){tone(f,i*0.08,.16,"sine",.07);});
   }
   if(fgolden){pts*=2;setTimeout(function(){popup("✨ 金色团子双倍！","#ffd93d");},380);}
-  if(ftype==="apple"&&Math.random()<0.5){pts+=4;
+  if(ftype==="apple")runApple++;
+  if(ftype==="apple"&&Math.random()<0.5){pts+=4;runLuck++;
     burst(W/2+offset,screenY(landY),"clover",30);
     burst(W/2+offset,screenY(landY),"star",30);
     burst(W/2+offset,screenY(landY),"heart",16);
@@ -1085,18 +1089,21 @@ function draw(now){
       ctx.strokeText(recLine,W/2,252);ctx.fillStyle="rgba(255,255,255,.92)";
       ctx.fillText(recLine,W/2,252);
     }
+    ctx.font="800 15px 'PingFang SC',sans-serif";
+    var appleLine="🍎 本局苹果 "+runApple+" 只 · 🍀 幸运触发 "+runLuck+" 次"+(runLuck>0?"（+"+(runLuck*4)+" 分）":"");
+    ctx.strokeText(appleLine,W/2,278);ctx.fillStyle="#b8f1cc";ctx.fillText(appleLine,W/2,278);
     /* tier progress hint */
     if(challengeScore>0){
       ctx.font="800 15px 'PingFang SC',sans-serif";
       var cmsg=finalScore>challengeScore?"🎉 战胜挑战！超过 "+(challengeName||"朋友")+" 的 "+challengeScore+" 分"
         :"挑战 "+(challengeName||"朋友")+" 的 "+challengeScore+" 分，还差 "+(challengeScore-finalScore+1)+" 分";
-      ctx.strokeText(cmsg,W/2,280);ctx.fillStyle="#ffd93d";ctx.fillText(cmsg,W/2,280);
+      ctx.strokeText(cmsg,W/2,304);ctx.fillStyle="#ffd93d";ctx.fillText(cmsg,W/2,304);
     }
     var nextAt=[25,50,100][tier];
     if(nextAt){
       ctx.font="700 13px 'PingFang SC',sans-serif";
-      ctx.strokeText("再得 "+(nextAt-finalScore)+" 分解锁下一幕",W/2,challengeScore>0?302:280);
-      ctx.fillStyle="rgba(255,255,255,.85)";ctx.fillText("再得 "+(nextAt-finalScore)+" 分解锁下一幕",W/2,challengeScore>0?302:280);
+      ctx.strokeText("再得 "+(nextAt-finalScore)+" 分解锁下一幕",W/2,challengeScore>0?328:304);
+      ctx.fillStyle="rgba(255,255,255,.85)";ctx.fillText("再得 "+(nextAt-finalScore)+" 分解锁下一幕",W/2,challengeScore>0?328:304);
     }
     ctx.fillStyle="#ffd93d";roundRect(W/2-86,H-64,172,48,24);ctx.fill();
     ctx.fillStyle="#26324a";ctx.font="900 19px 'PingFang SC',sans-serif";
