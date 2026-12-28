@@ -551,22 +551,8 @@ function drawPlush(type,cx,cy,size,rot,squash,golden){
     ctx.fillStyle=gg;ctx.beginPath();ctx.arc(0,0,size*0.72,0,6.29);ctx.fill();
   }
   var sq=squash||0;
-  var ts=TYPE_SCALE[type]||1;
-  ctx.save();
-  ctx.globalAlpha=0.20;ctx.fillStyle=SKILLCOLOR[type];
-  ctx.beginPath();ctx.arc(0,size*0.30,size*0.40*ts,0,6.29);ctx.fill();
-  ctx.globalAlpha=0.85;ctx.strokeStyle=SKILLCOLOR[type];ctx.lineWidth=3;
-  ctx.beginPath();ctx.arc(0,size*0.30,size*0.40*ts,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
-  ctx.restore();
-  ctx.scale(ts*(1+sq*0.16),ts*(1-sq*0.18));
+  ctx.scale(1+sq*0.16,1-sq*0.18);
   ctx.drawImage(img,-size/2,-size/2,size,size);
-  ctx.restore();
-  ctx.save();ctx.translate(cx,cy);
-  ctx.fillStyle="rgba(255,255,255,.94)";
-  ctx.beginPath();ctx.arc(size*0.34,-size*0.34,size*0.17,0,6.29);ctx.fill();
-  ctx.lineWidth=2;ctx.strokeStyle=SKILLCOLOR[type];ctx.stroke();
-  ctx.font=Math.round(size*0.24)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(TYPE_EMOJI[type],size*0.34,-size*0.33);
   ctx.restore();
 }
 function roundRect(x,y,w,h,r){
@@ -874,8 +860,6 @@ function frame(now){
     if(roundEvent==="windL")falling.x-=0.4*(dt/16);
     if(roundEvent==="windR")falling.x+=0.4*(dt/16);
     if(falling.type==="strawberry"){falling.x+=Math.sin(now*0.006)*0.55*(dt/16);falling.rot=Math.sin(now*0.006)*0.22;}
-    if(Math.random()<0.55)particles.push({x:W/2+falling.x+(Math.random()-0.5)*26,y:screenY(falling.y)+18,
-      vx:(Math.random()-0.5)*0.6,vy:0.8,t:0,kind:"trail",s:4+Math.random()*5,rot:0,color:SKILLCOLOR[falling.type]});
     falling.rot=Math.sin(now*0.01)*0.05;
     var landCenter=towerTopWorld()+LAYER_H/2;
     if(falling.y<=landCenter){falling.y=landCenter;land();}
