@@ -424,21 +424,17 @@ document.getElementById("dailyBtn").addEventListener("click",function(e){
   reset();fetchDaily();renderBoard();
   popup(dailyMode?"📅 每日挑战开始！今天所有人同序列":"回到普通模式","#f5b301");
 });
-var bgmOn=false,bgmTimer=null,bgmStep=0;
+var bgmOn=false,bgmAudio=null;
 document.getElementById("bgmBtn").addEventListener("click",function(e){
   e.stopPropagation();
   bgmOn=!bgmOn;
   this.textContent=bgmOn?"🎵 背景音乐：开":"🎵 背景音乐：关";
-  if(bgmOn){
-    var scale=[523,587,659,784,880,784,659,587];
-    bgmTimer=setInterval(function(){
-      if(!audioOn)return;
-      tone(scale[bgmStep%8],0,.34,"triangle",.028);
-      if(bgmStep%4===0)tone(262,0,.6,"sine",.03);
-      if(bgmStep%8===4)tone(330,0,.6,"sine",.025);
-      bgmStep++;
-    },300);
-  }else if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}
+  if(!bgmAudio){
+    bgmAudio=new Audio("https://naki0729-hub.github.io/maorong-stacking/bgm.mp3");
+    bgmAudio.loop=true;bgmAudio.volume=0.55;bgmAudio.preload="auto";
+  }
+  if(bgmOn){var pr=bgmAudio.play();if(pr&&pr.catch)pr.catch(function(){});}
+  else bgmAudio.pause();
 });
 
 function topX(){return tower.length?tower[tower.length-1].x:0;}
