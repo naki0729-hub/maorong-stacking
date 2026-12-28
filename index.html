@@ -34,6 +34,10 @@
     <button id="shareBtn" style="flex:1;padding:10px;border-radius:999px;border:none;background:#ff6b9d;color:#fff;font-size:15px;font-weight:800;cursor:pointer">📸 生成战绩图</button>
     <button id="challengeBtn" style="flex:1;padding:10px;border-radius:999px;border:none;background:#57b6ff;color:#fff;font-size:15px;font-weight:800;cursor:pointer">🔗 复制挑战链接</button>
   </div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <button id="dailyBtn" style="flex:1;padding:10px;border-radius:999px;border:none;background:#f5b301;color:#fff;font-size:15px;font-weight:800;cursor:pointer">📅 每日挑战</button>
+    <button id="bgmBtn" style="flex:1;padding:10px;border-radius:999px;border:none;background:#8e5bb5;color:#fff;font-size:15px;font-weight:800;cursor:pointer">🎵 背景音乐：关</button>
+  </div>
   <div id="sharePanel" style="display:none;margin-top:8px;text-align:center">
     <img id="shareImg" style="max-width:78%;border-radius:16px;box-shadow:0 8px 24px rgba(38,50,74,.25)">
     <div style="font-size:12px;color:#5b6b8c;margin-top:5px">长按图片保存，发到群里晒一晒</div>
@@ -75,21 +79,34 @@ function saveBest(){
   bestEl.textContent="纪录 "+bestScore+" 分";
   try{
     if(window.hatchWidget&&window.hatchWidget.setState){
-      window.hatchWidget.setState({best:best,bestScore:bestScore,board:board,playerName:playerName});
+      window.hatchWidget.setState({best:best,bestScore:bestScore,board:board,playerName:playerName,stats:stats});
     }
   }catch(e){}
 }
+function myTitle(){
+  if(stats.maxCombo>=9)return "👑Beautiful大师";
+  if(stats.cat>=5)return "🐱左小咪饲养员";
+  if(stats.bird>=10)return "🧄蒜鸟之友";
+  if(stats.barely>=10)return "😱穷哈常客";
+  if(stats.maxCombo>=6)return "🎯连中高手";
+  if(stats.bird>=3)return "🧄蒜鸟熟人";
+  return "";
+}
 function renderBoard(){
   var el=document.getElementById("rankList");if(!el)return;
-  if(!board.length){el.innerHTML="<div style='color:#5b6b8c'>还没有成绩，叠完一局就会上榜</div>";return;}
+  var src=dailyMode?dailyBoard:board;
+  if(dailyMode)setRankSource("📅 每日挑战 · 今日同序列");
+  if(!src.length){el.innerHTML="<div style='color:#5b6b8c'>"+(dailyMode?"今天还没有人完成每日挑战，来当第一个":"还没有成绩，叠完一局就会上榜")+"</div>";return;}
   var medals=["🥇","🥈","🥉"];
-  el.innerHTML=board.slice(0,10).map(function(r,i){
+  el.innerHTML=src.slice(0,10).map(function(r,i){
     var hl=(i+1===myRank)?"background:#fff3c9;border-radius:8px;padding:0 8px;font-weight:800":"padding:0 8px";
-    return "<div style='"+hl+"'>"+(medals[i]||(" "+(i+1)+"."))+" "+escapeHtml(r.name)+" · <b>"+r.score+" 分</b> · "+r.layers+" 层</div>";
+    return "<div style='"+hl+"'>"+(medals[i]||(" "+(i+1)+"."))+" "+escapeHtml(r.name)+(r.title?" <span style='font-size:11px;color:#b07d2b'>"+escapeHtml(r.title)+"</span>":"")+" · <b>"+r.score+" 分</b> · "+r.layers+" 层</div>";
   }).join("");
 }
 function escapeHtml(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 var BOARD_API="https://api.restful-api.dev/objects/ff808181a2289a8e01a2bcb34e01384c";
+var DAILY_API="https://api.restful-api.dev/objects/ff808181a2289a8e01a2bccdedbd3a7e";
+var dailyBoard=[];
 var lastEntry=null;
 function cleanBoard(arr){
   if(!Array.isArray(arr))return [];
@@ -97,7 +114,7 @@ function cleanBoard(arr){
     .map(function(r){return {name:String(r.name).slice(0,12),
       score:Math.max(0,Math.min(999,Math.round(r.score))),
       layers:Math.max(0,Math.min(300,Math.round(r.layers||0))),
-      t:r.t||0};})
+      t:r.t||0,title:String(r.title||"").slice(0,16)};})
     .sort(function(a,b){return b.score-a.score||b.layers-a.layers;}).slice(0,50);
 }
 function mergeBoards(a,b){
@@ -139,16 +156,31 @@ function submitBoard(){
 function addToBoard(){
   myRank=0;lastEntry=null;
   if(finalScore<=0)return;
-  var entry={name:playerName||"nk",score:finalScore,layers:finalLayers,t:Date.now()};
+  var entry={name:playerName||"nk",score:finalScore,layers:finalLayers,t:Date.now(),title:myTitle()};
   lastEntry=entry;
   board=mergeBoards(board,[entry]);
   refreshRank();
   submitBoard();
+  if(dailyMode){
+    var de={name:entry.name,score:entry.score,layers:entry.layers,t:entry.t,title:entry.title,date:todayStr()};
+    fetch(DAILY_API,{cache:"no-store"}).then(function(r){return r.json();})
+      .then(function(j){
+        var arr=((j.data&&j.data.board)||[]).filter(function(r){return r.date===todayStr();});
+        var seen={},out=[];
+        arr.concat([de]).forEach(function(r){
+          var k=r.name+"|"+r.score+"|"+r.t;
+          if(!seen[k]){seen[k]=1;out.push(r);}
+        });
+        dailyBoard=out.sort(function(a,b){return b.score-a.score;}).slice(0,50);
+        return fetch(DAILY_API,{method:"PUT",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({name:"maorong-stacking-daily",data:{board:dailyBoard}})});
+      }).then(function(){renderBoard();}).catch(function(){});
+  }
 }
 try{
   if(window.hatchWidget&&window.hatchWidget.getState){
-    var st=window.hatchWidget.getState({best:0,bestScore:0,board:[],playerName:'nk'});
-    if(st&&typeof st.then==="function"){st.then(function(s){if(s){best=s.best||0;bestScore=s.bestScore||0;board=s.board||[];playerName=s.playerName||"nk";bestEl.textContent="纪录 "+bestScore+" 分";var ni=document.getElementById("nameInput");if(ni)ni.value=playerName;renderBoard();}});}
+    var st=window.hatchWidget.getState({best:0,bestScore:0,board:[],playerName:'nk',stats:null});
+    if(st&&typeof st.then==="function"){st.then(function(s){if(s){best=s.best||0;bestScore=s.bestScore||0;board=s.board||[];playerName=s.playerName||"nk";if(s.stats)stats=s.stats;bestEl.textContent="纪录 "+bestScore+" 分";var ni=document.getElementById("nameInput");if(ni)ni.value=playerName;renderBoard();}});}
     else if(st){best=st.best||0;bestScore=st.bestScore||0;board=st.board||[];playerName=st.playerName||"nk";}
   }
 }catch(e){}
@@ -239,7 +271,8 @@ var tower=[],falling=null,particles=[],popups=[],debris=[];
 var state="ready"; /* ready | falling | over */
 var current=null,nextType=null,combo=0,lean=0,cameraY=0,shake=0,clawOpen=0,overAt=0,newRecord=false;
 var score=0,finalScore=0,finalLayers=0,fireworks=[],confetti=[],lastFirework=0,viewScale=1,myRank=0;
-var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0,bird=null,magnetNext=false;
+var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="",grapeStage=0,nextCatAt=30,catPending=false,slowRounds=0,bird=null,magnetNext=false,bounceT=0,slowmo=0,dailyMode=false,dailyRng=null;
+var stats={barely:0,maxCombo:0,cat:0,bird:0};
 var ITEMS=["star","magnet","shielditem","balance","slow"];
 var ITEM_EMOJI={star:"⭐",magnet:"🧲",shielditem:"🛡",balance:"⚖️",slow:"🐌"};
 function isItem(t){return ITEMS.indexOf(t)>=0;}
@@ -268,13 +301,29 @@ var t0=performance.now();
 
 function randType(exclude){
   var pool=NAMES.filter(function(n){return n!==exclude;});
-  return pool[Math.floor(Math.random()*pool.length)];
+  var r=(dailyMode&&dailyRng)?dailyRng():Math.random();
+  return pool[Math.floor(r*pool.length)];
+}
+function dailySeed(){
+  var d=new Date();
+  var seed=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+  return function(){
+    seed|=0;seed=seed+0x6D2B79F5|0;
+    var t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function todayStr(){
+  var d=new Date();
+  return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
 }
 function reset(){
+  if(dailyMode)dailyRng=dailySeed();
   tower=[];falling=null;particles=[];popups=[];debris=[];
   combo=0;lean=0;cameraY=0;shake=0;state="ready";newRecord=false;
   score=0;finalScore=0;finalLayers=0;fireworks=[];confetti=[];
-  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeStage=0;nextCatAt=30;catPending=false;slowRounds=0;bird=null;magnetNext=false;
+  shield=0;updateShield();currentGolden=false;nextGolden=false;roundEvent=null;grapeStage=0;nextCatAt=30;catPending=false;slowRounds=0;bird=null;magnetNext=false;bounceT=0;slowmo=0;
   scoreEl.textContent="0 分";document.getElementById("level").textContent="Lv.1";
   current=randType(null);nextType=randType(current);
   layersEl.textContent="0 层";
@@ -288,9 +337,17 @@ document.getElementById("rankBtn").addEventListener("click",function(e){
   e.stopPropagation();
   var panel=document.getElementById("rankPanel");
   panel.style.display=panel.style.display==="none"?"block":"none";
-  renderBoard();fetchBoard();
+  renderBoard();fetchBoard();fetchDaily();
 });
-renderBoard();fetchBoard();
+function fetchDaily(){
+  return fetch(DAILY_API,{cache:"no-store"}).then(function(r){return r.json();})
+    .then(function(j){
+      dailyBoard=((j.data&&j.data.board)||[]).filter(function(r){return r.date===todayStr();})
+        .sort(function(a,b){return b.score-a.score;});
+      if(dailyMode)renderBoard();
+    }).catch(function(){});
+}
+renderBoard();fetchBoard();fetchDaily();
 /* challenge link */
 try{
   var qs=new URLSearchParams(location.search);
@@ -357,6 +414,29 @@ function roundRectOn(x,px,py,w,h,r){
   x.arcTo(px,py,px+w,py,r);x.closePath();
 }
 document.getElementById("restartBtn").addEventListener("click",function(e){e.stopPropagation();reset();});
+document.getElementById("dailyBtn").addEventListener("click",function(e){
+  e.stopPropagation();
+  dailyMode=!dailyMode;
+  this.textContent=dailyMode?"📅 每日挑战中（点我退出）":"📅 每日挑战";
+  reset();fetchDaily();renderBoard();
+  popup(dailyMode?"📅 每日挑战开始！今天所有人同序列":"回到普通模式","#f5b301");
+});
+var bgmOn=false,bgmTimer=null,bgmStep=0;
+document.getElementById("bgmBtn").addEventListener("click",function(e){
+  e.stopPropagation();
+  bgmOn=!bgmOn;
+  this.textContent=bgmOn?"🎵 背景音乐：开":"🎵 背景音乐：关";
+  if(bgmOn){
+    var scale=[523,587,659,784,880,784,659,587];
+    bgmTimer=setInterval(function(){
+      if(!audioOn)return;
+      tone(scale[bgmStep%8],0,.34,"triangle",.028);
+      if(bgmStep%4===0)tone(262,0,.6,"sine",.03);
+      if(bgmStep%8===4)tone(330,0,.6,"sine",.025);
+      bgmStep++;
+    },300);
+  }else if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}
+});
 
 function topX(){return tower.length?tower[tower.length-1].x:0;}
 function diffLevel(){return Math.floor(score/20);}
@@ -388,7 +468,7 @@ stage.addEventListener("pointerdown",function(e){
     var tx=(e.clientX-rect.left)*(W/rect.width);
     var ty=(e.clientY-rect.top)*(H/rect.height);
     if(Math.hypot(tx-(bird.x+bird.dir*20),ty-(bird.y+6))<72){
-      bird.claimed=true;
+      bird.claimed=true;stats.bird++;
       burst(bird.x+bird.dir*44,bird.y+16,"star",18);
       applyItem(bird.item);
       return;
@@ -537,7 +617,8 @@ function land(){
   var pts;
   tone(150,0,.14,"sine",.14,70);
   if(perfect){
-    combo++;pts=5+Math.min(5,combo-1);lean*=0.45;
+    combo++;stats.maxCombo=Math.max(stats.maxCombo,combo);bounceT=1;
+    pts=5+Math.min(5,combo-1);lean*=0.45;
     if(ftype==="soda")pts*=2;
     if(ftype==="grape")pts+=combo+2;
     if(combo===3||combo===6||combo===9){
@@ -555,12 +636,12 @@ function land(){
     popup("稳住！ +"+pts,"#b8f1cc");burst(W/2+offset,screenY(landY),"star",7);
     playVoice("yo",1.0,0.92);
   }else{
-    combo=0;pts=2;
+    combo=0;pts=2;stats.barely++;slowmo=520;
     lean+=offset/SIZE*0.34*(ftype==="soda"?2.0:ftype==="blueberry"?0.35:ftype==="tomato"?0.45:ftype==="cat"?1.9:1);
     popup("好险！穷哈！ +"+pts,"#ffb3ab");burst(W/2+offset,screenY(landY),"sweat",8);
     playVoice("qiongha",1.0,1.0);shake=Math.min(7,3+Math.abs(lean)*8);
   }
-  if(ftype==="cat"){pts+=6;showSkill("🐱 左小咪站稳了 +6","#8a93a6",true);
+  if(ftype==="cat"){pts+=6;stats.cat++;showSkill("🐱 左小咪站稳了 +6","#8a93a6",true);
     tone(660,0,.16,"sine",.1,520);tone(880,.14,.22,"sine",.09,660);}
   if(isItem(ftype)){
     if(ftype==="star"){pts+=10;showSkill("⭐ 星星道具 +10 分！","#f5b301",true);spawnConfetti(35);}
@@ -587,6 +668,14 @@ function land(){
     setTimeout(function(){popup("难度提升！Lv."+(diffLevel()+1),"#ff9f68");tone(523,0,.14,"triangle",.1);tone(784,.1,.18,"triangle",.1);},450);
   }
   layersEl.textContent=tower.length+" 层";
+  var MILE={10:"☁️ 穿过云层啦！",15:"🌙 碰到月亮啦！",20:"⭐ 叠进星空啦！",25:"🚀 飞出大气层啦！",30:"🪐 摸到土星环啦！"};
+  if(MILE[tower.length]){showSkill(MILE[tower.length],"#57b6ff",true);
+    spawnConfetti(45);spawnFirework();
+    [784,988,1175,1568].forEach(function(f,i){tone(f,i*0.09,.2,"sine",.07);});}
+  if(tower.some(function(q){return q.type==="cat";})&&Math.random()<0.10){
+    lean+=(Math.random()<0.5?-1:1)*0.045;shake=Math.max(shake,3);
+    setTimeout(function(){popup("🐱 左小咪拍了拍塔！","#d7deeb");tone(520,0,.14,"sine",.08,700);},650);
+  }
   if(score>=nextCatAt){nextCatAt+=30;catPending=true;}
   if(Math.abs(lean)>0.62){
     if(shield>0){shield--;updateShield();lean*=0.35;
@@ -816,7 +905,10 @@ function draw(now){
     var leanX=lean*i*i*0.55+sway*i*3;
     if(p.squash>0)p.squash=Math.max(0,p.squash-(p.type==="tomato"?0.022:0.045));
     var sq=Math.sin(Math.min(1,1-p.squash)*Math.PI)*p.squash*(p.type==="tomato"?2.1:1);
-    drawPlush(p.type,W/2+p.x+leanX,screenY(wy),SIZE,p.tilt+lean*0.05*i,sq,p.golden);
+    var breathe=Math.sin(now*0.003+i*1.3)*0.035;
+    var tremble=(i===tower.length-1&&tower.length>=8)?Math.sin(now*0.05)*Math.min(2.4,tower.length*0.12):0;
+    var bounce=bounceT>0?Math.sin(bounceT*Math.PI)*0.10:0;
+    drawPlush(p.type,W/2+p.x+leanX+tremble,screenY(wy),SIZE,p.tilt+lean*0.05*i,sq+breathe+bounce,p.golden);
   });
   debris.forEach(function(d){drawPlush(d.type,W/2+d.x,screenY(d.y),SIZE,d.rot,0,d.golden);});
   if(state==="ready"){
@@ -989,8 +1081,9 @@ function draw(now){
       ctx.strokeText("★ 新纪录 ★",W/2,252);ctx.fillStyle="#ffd93d";ctx.fillText("★ 新纪录 ★",W/2,252);
     }else{
       ctx.font="700 15px 'PingFang SC',sans-serif";
-      ctx.strokeText("纪录 "+bestScore+" 分",W/2,252);ctx.fillStyle="rgba(255,255,255,.92)";
-      ctx.fillText("纪录 "+bestScore+" 分",W/2,252);
+      var recLine="纪录 "+bestScore+" 分"+(myTitle()?" · "+myTitle():"")+(dailyMode?" · 📅每日":"");
+      ctx.strokeText(recLine,W/2,252);ctx.fillStyle="rgba(255,255,255,.92)";
+      ctx.fillText(recLine,W/2,252);
     }
     /* tier progress hint */
     if(challengeScore>0){
@@ -1046,7 +1139,10 @@ function starPath(s){
 
 var last=performance.now();
 function frame(now){
-  var dt=Math.min(32,now-last);last=now;
+  var rawDt=Math.min(32,now-last);last=now;
+  var dt=rawDt;
+  if(slowmo>0){slowmo-=rawDt;dt=rawDt*0.32;}
+  if(bounceT>0)bounceT=Math.max(0,bounceT-rawDt*0.0022);
   clawOpen=Math.max(0,clawOpen-dt*0.004);
   shake*=Math.pow(0.88,dt/16);
   /* camera follows tower top */
@@ -1077,6 +1173,11 @@ function frame(now){
   popups.forEach(function(p){p.t+=dt/16;});
   if(skillBanner){skillBanner.t+=dt/16;if(skillBanner.t>85)skillBanner=null;}
   if(luckFlash>0)luckFlash=Math.max(0,luckFlash-dt*0.0016);
+  if(state==="ready"&&tower.length>=9&&Math.random()<0.05){
+    var top=tower[tower.length-1];
+    particles.push({x:W/2+top.x+26,y:screenY(towerTopWorld()-LAYER_H/2)-16,
+      vx:0.8,vy:-0.4,t:0,kind:"sweat",s:7,rot:0});
+  }
   if(bird){
     bird.t+=dt;
     bird.x+=bird.dir*(W/4200)*dt*(bird.claimed?1.8:1);
