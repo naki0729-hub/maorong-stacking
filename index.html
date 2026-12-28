@@ -240,7 +240,10 @@ var state="ready"; /* ready | falling | over */
 var current=null,nextType=null,combo=0,lean=0,cameraY=0,shake=0,clawOpen=0,overAt=0,newRecord=false;
 var score=0,finalScore=0,finalLayers=0,fireworks=[],confetti=[],lastFirework=0,viewScale=1,myRank=0;
 var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore=0,challengeName="";
-var SKILL={apple:"幸运",grape:"连串",soda:"气泡双倍",tomato:"软乎",blueberry:"稳固",strawberry:"轻飘"};
+var SKILL={apple:"🍎幸运",grape:"🍇连串",soda:"🥤气泡双倍",tomato:"🍅软乎",blueberry:"🫐稳固",strawberry:"🍓轻飘"};
+var SKILLCOLOR={apple:"#e74c3c",grape:"#8e5bb5",soda:"#2ea6c8",tomato:"#e85d3d",blueberry:"#4a6fd4",strawberry:"#ff5f8f"};
+var skillBanner=null;
+function showSkill(text,color){skillBanner={text:text,color:color||"#fff",t:0};}
 function updateShield(){
   var el=document.getElementById("shield");
   el.style.display=shield>0?"":"none";el.textContent="🛡×"+shield;
@@ -366,6 +369,8 @@ function drop(now){
   /* falling.y is world height of plush center; start above tower */
   falling.y=towerTopWorld()+H*0.34;
   state="falling";clawOpen=1;tone(720,0,.22,"sine",.06,240);noiseBurst(0,.16,.03,1800);
+  if(current==="strawberry")showSkill("🍓 草莓轻飘 · 下落慢",SKILLCOLOR.strawberry);
+  if(current==="soda")burst(c.x,c.y+70,"bubble",10);
 }
 function towerTopWorld(){return tower.length*LAYER_H;}
 function worldTopY(){return towerTopWorld();}
@@ -414,7 +419,7 @@ function spawnFirework(){
 function land(){
   var offset=falling.x-topX();
   var tol=SIZE*Math.max(0.37,0.46-diffLevel()*0.009);
-  if(falling.type==="blueberry")tol*=1.35;
+  if(falling.type==="blueberry")tol*=1.55;
   if(falling.golden)tol*=0.82;
   var landY=towerTopWorld()+LAYER_H/2;
   if(Math.abs(offset)>tol){
@@ -426,8 +431,12 @@ function land(){
     }else{collapse(falling,offset);return;}
   }
   var perfect=Math.abs(offset)<=SIZE*0.13;
-  var good=Math.abs(offset)<=SIZE*(falling.type==="tomato"?0.36:0.30);
+  var good=Math.abs(offset)<=SIZE*(falling.type==="tomato"?0.38:0.30);
   var ftype=falling.type,fgolden=falling.golden;
+  if(ftype==="blueberry")showSkill("🫐 蓝莓稳固 · 容错大",SKILLCOLOR.blueberry);
+  else if(ftype==="tomato")showSkill("🍅 番茄软乎 · 晃动小",SKILLCOLOR.tomato);
+  else if(ftype==="soda")showSkill(perfect?"🥤 气泡双倍！":"🥤 汽水气泡 · 小心晃",SKILLCOLOR.soda);
+  else if(ftype==="grape"&&perfect)showSkill("🍇 葡萄连串 · 额外加分",SKILLCOLOR.grape);
   tower.push({type:ftype,golden:fgolden,x:falling.x,tilt:offset/SIZE*0.35,squash:ftype==="soda"?1.6:1,born:performance.now()});
   falling=null;
   var pts;
@@ -457,7 +466,7 @@ function land(){
     playVoice("qiongha",1.0,1.0);shake=Math.min(7,3+Math.abs(lean)*8);
   }
   if(fgolden){pts*=2;setTimeout(function(){popup("✨ 金色团子双倍！","#ffd93d");},380);}
-  if(ftype==="apple"&&Math.random()<0.3){pts+=3;
+  if(ftype==="apple"&&Math.random()<0.4){pts+=3;
     setTimeout(function(){popup("🍎 幸运 +3","#ffb3ab");},700);}
   var prevLv=diffLevel();score+=pts;scoreEl.textContent=score+" 分";
   document.getElementById("level").textContent="Lv."+(diffLevel()+1);
@@ -622,18 +631,22 @@ function draw(now){
     var swing=Math.sin(now*0.0016)*0.06;
     drawPlush(current,c.x,c.y+58,SIZE,swing,0,currentGolden);
     drawClaw(c.x,c.y,clawOpen,now);
-    ctx.save();ctx.textAlign="center";ctx.font="800 12px 'PingFang SC',sans-serif";
-    var tag=(currentGolden?"✨金色·":"")+LABEL[current]+"·"+SKILL[current];
-    ctx.fillStyle="rgba(38,50,74,.72)";roundRect(c.x-46,c.y+94,92,20,10);ctx.fill();
-    ctx.fillStyle="#fff";ctx.fillText(tag,c.x,c.y+108);ctx.restore();
+    ctx.save();ctx.textAlign="center";ctx.font="900 14px 'PingFang SC',sans-serif";
+    var tag=(currentGolden?"✨金色 ":"")+SKILL[current];
+    ctx.fillStyle=currentGolden?"#f5b301":SKILLCOLOR[current];
+    roundRect(c.x-58,c.y+96,116,26,13);ctx.fill();
+    ctx.lineWidth=2;ctx.strokeStyle="rgba(255,255,255,.85)";roundRect(c.x-58,c.y+96,116,26,13);ctx.stroke();
+    ctx.fillStyle="#fff";ctx.fillText(tag,c.x,c.y+114);ctx.restore();
     ctx.save();ctx.fillStyle="rgba(255,255,255,.65)";
     for(var dy=c.y+118;dy<H*0.74-10;dy+=20){ctx.beginPath();ctx.arc(c.x,dy,3,0,6.29);ctx.fill();}
     ctx.restore();
     ctx.save();
-    ctx.fillStyle="rgba(255,255,255,.8)";roundRect(10,44,74,52,13);ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.85)";roundRect(10,44,96,66,13);ctx.fill();
     ctx.fillStyle="#26324a";ctx.font="700 11px sans-serif";ctx.textAlign="left";
     ctx.fillText("下一个",18,60);
-    drawPlush(nextType,62,76,34,0,0,nextGolden);
+    drawPlush(nextType,80,72,36,0,0,nextGolden);
+    ctx.fillStyle=SKILLCOLOR[nextType];ctx.font="800 12px 'PingFang SC',sans-serif";
+    ctx.fillText((nextGolden?"✨":"")+SKILL[nextType],18,102);
     ctx.restore();
   }else if(state!=="over"){
     var c2=clawPos(now);
@@ -645,6 +658,7 @@ function draw(now){
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.max(0,1-p.t/42);
     if(p.kind==="heart"){ctx.fillStyle="#ff5f8f";heartPath(p.s);}
     else if(p.kind==="sweat"){ctx.fillStyle="#57b6ff";dropPath(p.s);}
+    else if(p.kind==="bubble"){ctx.strokeStyle="rgba(120,220,255,.9)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,p.s*0.7,0,6.29);ctx.stroke();ctx.restore();return;}
     else{ctx.fillStyle="#ffd93d";starPath(p.s);}
     ctx.fill();ctx.restore();
   });
@@ -657,6 +671,15 @@ function draw(now){
     ctx.strokeText(p.text,W/2,py);ctx.fillStyle=p.color;ctx.fillText(p.text,W/2,py);
     ctx.restore();
   });
+  if(skillBanner){
+    ctx.save();
+    ctx.globalAlpha=Math.max(0,Math.min(1,(85-skillBanner.t)/25,skillBanner.t/6));
+    ctx.font="900 21px 'PingFang SC',sans-serif";ctx.textAlign="center";
+    ctx.lineWidth=6;ctx.strokeStyle="rgba(38,50,74,.55)";
+    ctx.strokeText(skillBanner.text,W/2,H*0.24);
+    ctx.fillStyle=skillBanner.color;ctx.fillText(skillBanner.text,W/2,H*0.24);
+    ctx.restore();
+  }
   ctx.restore();
   if(state==="over"){
     var tier=tierOf(finalScore),T=TIERS[tier];
@@ -829,7 +852,7 @@ function frame(now){
   var targetScale=state==="over"?Math.max(0.42,Math.min(1,(H*0.70)/Math.max(1,debris.length*LAYER_H+SIZE))):1;
   viewScale+=(targetScale-viewScale)*Math.min(1,dt*0.004);
   if(falling){
-    falling.vy+=0.55*(falling.type==="strawberry"?0.55:1)*(dt/16);
+    falling.vy+=0.55*(falling.type==="strawberry"?0.42:1)*(dt/16);
     falling.y-=falling.vy*(dt/16);
     if(roundEvent==="windL")falling.x-=0.4*(dt/16);
     if(roundEvent==="windR")falling.x+=0.4*(dt/16);
@@ -844,6 +867,7 @@ function frame(now){
   particles.forEach(function(p){p.t+=dt/16;p.x+=p.vx;p.y+=p.vy;p.vy+=0.08;p.rot+=0.05;});
   particles=particles.filter(function(p){return p.t<45;});
   popups.forEach(function(p){p.t+=dt/16;});
+  if(skillBanner){skillBanner.t+=dt/16;if(skillBanner.t>85)skillBanner=null;}
   popups=popups.filter(function(p){return p.t<58;});
   if(state==="over"){
     var tier2=tierOf(finalScore);
