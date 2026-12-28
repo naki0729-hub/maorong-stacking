@@ -292,7 +292,7 @@ function rollEvent(){
   if(tower.length>=5){
     var r=Math.random();
     if(r<0.16){roundEvent=Math.random()<0.5?"windL":"windR";
-      setTimeout(function(){popup(roundEvent==="windL"?"💨 风来了 ←":"💨 风来了 →","#bfe6ff");noiseBurst(0,.5,.05,1400);},350);}
+      setTimeout(function(){popup(roundEvent==="windL"?"💨 起风了 ← 会吹偏团子":"💨 起风了 → 会吹偏团子","#bfe6ff");noiseBurst(0,.5,.05,1400);},350);}
     else if(r<0.27){roundEvent="fast";
       setTimeout(function(){popup("⚡ 爪子故障加速！","#ffd93d");tone(990,0,.12,"square",.05);},350);}
   }
@@ -450,7 +450,7 @@ function clawPos(now){
 function drop(now){
   if(state!=="ready")return;
   var c=clawPos(now);
-  falling={type:current,golden:currentGolden,x:c.x-W/2,y:worldTopY()+ (H*0.30),vy:0,rot:0,vr:0,squash:0};
+  falling={type:current,golden:currentGolden,x:c.x-W/2,y:worldTopY()+ (H*0.30),vy:0,vx:0,rot:0,vr:0,squash:0};
   /* falling.y is world height of plush center; start above tower */
   falling.y=towerTopWorld()+H*0.34;
   state="falling";clawOpen=1;tone(720,0,.22,"sine",.06,240);noiseBurst(0,.16,.03,1800);
@@ -595,7 +595,7 @@ function land(){
   var tol=SIZE*Math.max(0.37,0.46-diffLevel()*0.006);
   if(falling.type==="blueberry")tol*=1.85;
   if(falling.golden)tol*=0.82;
-  if(falling.type==="cat")tol*=0.92;
+  if(falling.type==="cat")tol*=0.60;
   var landY=towerTopWorld()+LAYER_H/2;
   if(Math.abs(offset)>tol){
     if(shield>0){
@@ -605,8 +605,8 @@ function land(){
       tone(880,0,.2,"sine",.11);tone(1318,.1,.25,"sine",.1);
     }else{collapse(falling,offset);return;}
   }
-  var perfect=Math.abs(offset)<=SIZE*(falling.type==="strawberry"?0.17:0.13);
-  var good=Math.abs(offset)<=SIZE*(falling.type==="tomato"?0.42:0.30);
+  var perfect=Math.abs(offset)<=SIZE*(falling.type==="strawberry"?0.17:falling.type==="cat"?0.08:0.13);
+  var good=Math.abs(offset)<=SIZE*(falling.type==="tomato"?0.42:falling.type==="cat"?0.17:0.30);
   var ftype=falling.type,fgolden=falling.golden;
   if(ftype==="blueberry")showSkill("🫐 蓝莓稳固 · 容错大",SKILLCOLOR.blueberry);
   else if(ftype==="tomato")showSkill("🍅 番茄软乎 · 晃动小",SKILLCOLOR.tomato);
@@ -632,16 +632,18 @@ function land(){
     tone(base,0,.18,"sine",.045);tone(base*1.5,.09,.2,"sine",.035);
   }else if(good){
     combo=0;pts=3+(ftype==="grape"?2:0);
-    lean+=offset/SIZE*0.16*(ftype==="blueberry"?0.35:ftype==="tomato"?0.45:ftype==="cat"?1.9:1);
+    lean+=offset/SIZE*0.16*(ftype==="blueberry"?0.35:ftype==="tomato"?0.45:ftype==="cat"?2.6:1);
     popup("稳住！ +"+pts,"#b8f1cc");burst(W/2+offset,screenY(landY),"star",7);
     playVoice("yo",1.0,0.92);
   }else{
     combo=0;pts=2;stats.barely++;slowmo=520;
-    lean+=offset/SIZE*0.34*(ftype==="soda"?2.0:ftype==="blueberry"?0.35:ftype==="tomato"?0.45:ftype==="cat"?1.9:1);
+    lean+=offset/SIZE*0.34*(ftype==="soda"?2.0:ftype==="blueberry"?0.35:ftype==="tomato"?0.45:ftype==="cat"?2.6:1);
     popup("好险！穷哈！ +"+pts,"#ffb3ab");burst(W/2+offset,screenY(landY),"sweat",8);
     playVoice("qiongha",1.0,1.0);shake=Math.min(7,3+Math.abs(lean)*8);
   }
-  if(ftype==="cat"){pts+=6;stats.cat++;showSkill("🐱 左小咪站稳了 +6","#8a93a6",true);
+  if(ftype==="cat"){pts+=6;stats.cat++;shake=Math.max(shake,5);bounceT=1;
+    burst(W/2+offset,screenY(landY)+18,"sweat",10);
+    showSkill("🐱 左小咪站稳了 +6","#8a93a6",true);
     tone(660,0,.16,"sine",.1,520);tone(880,.14,.22,"sine",.09,660);}
   if(isItem(ftype)){
     if(ftype==="star"){pts+=10;showSkill("⭐ 星星道具 +10 分！","#f5b301",true);spawnConfetti(35);}
@@ -950,6 +952,8 @@ function draw(now){
       [[-0.35,-0.35],[0.35,-0.35],[-0.35,0.35],[0.35,0.35]].forEach(function(o){
         ctx.beginPath();ctx.arc(o[0]*p.s,o[1]*p.s,p.s*0.42,0,6.29);ctx.fill();});}
     else if(p.kind==="trail"){ctx.fillStyle=p.color||"#ffd93d";ctx.beginPath();ctx.arc(0,0,p.s,0,6.29);ctx.fill();}
+    else if(p.kind==="wind"){ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=2.5;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(-p.s,0);ctx.lineTo(p.s,0);ctx.stroke();ctx.restore();return;}
     else if(p.kind==="bubble"){ctx.strokeStyle="rgba(120,220,255,.9)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,p.s*0.7,0,6.29);ctx.stroke();ctx.restore();return;}
     else{ctx.fillStyle="#ffd93d";starPath(p.s);}
     ctx.fill();ctx.restore();
@@ -1158,6 +1162,14 @@ function frame(now){
   if(falling){
     falling.vy+=0.55*(falling.type==="strawberry"?0.32:falling.type==="blueberry"?1.35:falling.type==="grape"?1.65:falling.type==="cat"?1.7:1)*(dt/16);
     falling.y-=falling.vy*(dt/16);
+    var windDir=roundEvent==="windL"?-1:roundEvent==="windR"?1:0;
+    if(windDir){
+      var wfac=falling.type==="strawberry"?1.7:falling.type==="cat"||falling.type==="blueberry"?0.35:1;
+      falling.vx+=windDir*0.055*wfac*(dt/16);
+      falling.vx=Math.max(-2.6,Math.min(2.6,falling.vx));
+      falling.x+=falling.vx*(dt/16);
+      falling.rot+=windDir*0.004*(dt/16);
+    }
     if(roundEvent==="windL")falling.x-=0.4*(dt/16);
     if(roundEvent==="windR")falling.x+=0.4*(dt/16);
     if(falling.type==="strawberry"){falling.x+=Math.sin(now*0.006)*0.55*(dt/16);falling.rot=Math.sin(now*0.006)*0.22;}
@@ -1181,6 +1193,11 @@ function frame(now){
     var top=tower[tower.length-1];
     particles.push({x:W/2+top.x+26,y:screenY(towerTopWorld()-LAYER_H/2)-16,
       vx:0.8,vy:-0.4,t:0,kind:"sweat",s:7,rot:0});
+  }
+  if((roundEvent==="windL"||roundEvent==="windR")&&state!=="over"&&Math.random()<0.5){
+    var wd=roundEvent==="windL"?-1:1;
+    particles.push({x:wd>0?-10:W+10,y:60+Math.random()*H*0.55,
+      vx:wd*(5+Math.random()*4),vy:0.3,t:0,kind:"wind",s:16+Math.random()*14,rot:0});
   }
   if(bird){
     bird.t+=dt;
