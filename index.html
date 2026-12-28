@@ -532,9 +532,10 @@ function maybeBird(){
   if(bird||state!=="ready"||tower.length<4)return;
   if(Math.random()<0.26){
     var dir=Math.random()<0.5?1:-1;
-    bird={x:dir>0?-70:W+70,y:118+Math.random()*46,dir:dir,t:0,claimed:false,
+    var spd=0.6+Math.random()*1.05;
+    bird={x:dir>0?-70:W+70,y:118+Math.random()*46,dir:dir,t:0,claimed:false,speed:spd,
       item:ITEMS[Math.floor(Math.random()*ITEMS.length)]};
-    popup("🧄 蒜鸟叼道具来啦，快点它！","#b8f1cc");
+    popup(spd>1.25?"🧄 蒜鸟飞快地叼道具来啦，快点它！":spd<0.85?"🧄 蒜鸟慢悠悠叼道具来啦，点它！":"🧄 蒜鸟叼道具来啦，快点它！","#b8f1cc");
     tone(990,0,.12,"sine",.06,1320);tone(1320,.12,.14,"sine",.06,990);
   }
 }
@@ -689,11 +690,11 @@ function land(){
   if(slowRounds>0&&!isItem(ftype))slowRounds--;
   current=nextType;currentGolden=nextGolden;
   if(catPending){
-    catPending=false;current="cat";currentGolden=false;grapeStage=0;
+    catPending=false;current="cat";currentGolden=false;grapeStage=2;
     setTimeout(function(){showSkill("🐱 左小咪来袭！又大又重，叠稳大加分","#8a93a6",true);
       tone(520,0,.18,"sine",.1,760);tone(760,.16,.24,"sine",.1,520);},450);
   }
-  if(ftype==="grape"&&grapeStage===0){
+  if(ftype==="grape"&&grapeStage===0&&current!=="cat"){
     grapeStage=1;current="grape";currentGolden=false;nextType="grape";nextGolden=false;
     showSkill("🍇 葡萄连串 · 快速连续来袭！",SKILLCOLOR.grape);
   }else if(ftype==="grape"&&grapeStage===1){
@@ -1187,7 +1188,8 @@ function frame(now){
   }
   if(bird){
     bird.t+=dt;
-    bird.x+=bird.dir*(W/4200)*dt*(bird.claimed?1.8:1);
+    bird.x+=bird.dir*(W/4200)*dt*(bird.speed||1)*(bird.claimed?1.8:1);
+    if(!bird.claimed&&Math.random()<0.004)bird.speed=0.6+Math.random()*1.05;
     if(bird.claimed)bird.y-=dt*0.16;
     if(bird.x<-110||bird.x>W+110){
       if(!bird.claimed&&state!=="over")popup("蒜鸟飞走啦，没点到","#d7deeb");
