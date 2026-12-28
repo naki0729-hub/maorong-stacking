@@ -38,7 +38,7 @@
     <img id="shareImg" style="max-width:78%;border-radius:16px;box-shadow:0 8px 24px rgba(38,50,74,.25)">
     <div style="font-size:12px;color:#5b6b8c;margin-top:5px">长按图片保存，发到群里晒一晒</div>
   </div>
-  <div class="hint">点一下画面把毛绒放下去 · 每过10分难度提升<br>蓝莓稳固 · 草莓轻飘 · 汽水气泡双倍 · 葡萄连串 · 苹果幸运 · 番茄软乎</div>
+  <div class="hint">点一下画面把毛绒放下去 · 每过10分难度提升<br>🫐蓝莓超稳 · 🍓草莓飘慢 · 🥤汽水正中双倍 · 🍇葡萄连串加分 · 🍎苹果幸运+4 · 🍅番茄软乎不晃</div>
   <div id="rankPanel" style="display:none;background:rgba(255,255,255,.88);border:1.5px solid rgba(38,50,74,.14);border-radius:16px;padding:12px 14px;margin-top:8px">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <b style="font-size:15px">🏆 玩家排名</b><span id="rankSource" style="font-size:12px;color:#5b6b8c">在线 · 所有人可见</span><span style="flex:1"></span>
@@ -243,6 +243,8 @@ var currentGolden=false,nextGolden=false,shield=0,roundEvent=null,challengeScore
 var SKILL={apple:"🍎幸运",grape:"🍇连串",soda:"🥤气泡双倍",tomato:"🍅软乎",blueberry:"🫐稳固",strawberry:"🍓轻飘"};
 var SKILLCOLOR={apple:"#e74c3c",grape:"#8e5bb5",soda:"#2ea6c8",tomato:"#e85d3d",blueberry:"#4a6fd4",strawberry:"#ff5f8f"};
 var skillBanner=null;
+var TYPE_EMOJI={apple:"🍎",grape:"🍇",soda:"🥤",tomato:"🍅",blueberry:"🫐",strawberry:"🍓"};
+var TYPE_SCALE={apple:1.0,grape:0.95,soda:1.05,tomato:1.08,blueberry:1.13,strawberry:0.88};
 function showSkill(text,color){skillBanner={text:text,color:color||"#fff",t:0};}
 function updateShield(){
   var el=document.getElementById("shield");
@@ -419,7 +421,7 @@ function spawnFirework(){
 function land(){
   var offset=falling.x-topX();
   var tol=SIZE*Math.max(0.37,0.46-diffLevel()*0.009);
-  if(falling.type==="blueberry")tol*=1.55;
+  if(falling.type==="blueberry")tol*=1.85;
   if(falling.golden)tol*=0.82;
   var landY=towerTopWorld()+LAYER_H/2;
   if(Math.abs(offset)>tol){
@@ -430,8 +432,8 @@ function land(){
       tone(880,0,.2,"sine",.11);tone(1318,.1,.25,"sine",.1);
     }else{collapse(falling,offset);return;}
   }
-  var perfect=Math.abs(offset)<=SIZE*0.13;
-  var good=Math.abs(offset)<=SIZE*(falling.type==="tomato"?0.38:0.30);
+  var perfect=Math.abs(offset)<=SIZE*(falling.type==="strawberry"?0.17:0.13);
+  var good=Math.abs(offset)<=SIZE*(falling.type==="tomato"?0.42:0.30);
   var ftype=falling.type,fgolden=falling.golden;
   if(ftype==="blueberry")showSkill("🫐 蓝莓稳固 · 容错大",SKILLCOLOR.blueberry);
   else if(ftype==="tomato")showSkill("🍅 番茄软乎 · 晃动小",SKILLCOLOR.tomato);
@@ -444,7 +446,7 @@ function land(){
   if(perfect){
     combo++;pts=5+Math.min(5,combo-1);lean*=0.45;
     if(ftype==="soda")pts*=2;
-    if(ftype==="grape")pts+=combo;
+    if(ftype==="grape")pts+=combo+2;
     if(combo===3||combo===6||combo===9){
       if(shield<2){shield++;updateShield();
         setTimeout(function(){popup("🛡 获得护盾！","#8fd8ff");},500);}
@@ -455,19 +457,19 @@ function land(){
     var base=1318*Math.pow(1.059,Math.min(combo,8));
     tone(base,0,.18,"sine",.045);tone(base*1.5,.09,.2,"sine",.035);
   }else if(good){
-    combo=0;pts=3+(ftype==="grape"?1:0);
-    lean+=offset/SIZE*0.16*(ftype==="blueberry"?0.6:ftype==="tomato"?0.75:1);
+    combo=0;pts=3+(ftype==="grape"?2:0);
+    lean+=offset/SIZE*0.16*(ftype==="blueberry"?0.35:ftype==="tomato"?0.45:1);
     popup("稳住！ +"+pts,"#b8f1cc");burst(W/2+offset,screenY(landY),"star",7);
     playVoice("yo",1.0,0.92);
   }else{
     combo=0;pts=2;
-    lean+=offset/SIZE*0.34*(ftype==="soda"?1.6:ftype==="blueberry"?0.6:ftype==="tomato"?0.75:1);
+    lean+=offset/SIZE*0.34*(ftype==="soda"?2.0:ftype==="blueberry"?0.35:ftype==="tomato"?0.45:1);
     popup("好险！穷哈！ +"+pts,"#ffb3ab");burst(W/2+offset,screenY(landY),"sweat",8);
     playVoice("qiongha",1.0,1.0);shake=Math.min(7,3+Math.abs(lean)*8);
   }
   if(fgolden){pts*=2;setTimeout(function(){popup("✨ 金色团子双倍！","#ffd93d");},380);}
-  if(ftype==="apple"&&Math.random()<0.4){pts+=3;
-    setTimeout(function(){popup("🍎 幸运 +3","#ffb3ab");},700);}
+  if(ftype==="apple"&&Math.random()<0.5){pts+=4;
+    setTimeout(function(){popup("🍎 幸运 +4","#ffb3ab");},700);}
   var prevLv=diffLevel();score+=pts;scoreEl.textContent=score+" 分";
   document.getElementById("level").textContent="Lv."+(diffLevel()+1);
   if(diffLevel()>prevLv){
@@ -549,8 +551,22 @@ function drawPlush(type,cx,cy,size,rot,squash,golden){
     ctx.fillStyle=gg;ctx.beginPath();ctx.arc(0,0,size*0.72,0,6.29);ctx.fill();
   }
   var sq=squash||0;
-  ctx.scale(1+sq*0.16,1-sq*0.18);
+  var ts=TYPE_SCALE[type]||1;
+  ctx.save();
+  ctx.globalAlpha=0.20;ctx.fillStyle=SKILLCOLOR[type];
+  ctx.beginPath();ctx.arc(0,size*0.30,size*0.40*ts,0,6.29);ctx.fill();
+  ctx.globalAlpha=0.85;ctx.strokeStyle=SKILLCOLOR[type];ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(0,size*0.30,size*0.40*ts,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+  ctx.restore();
+  ctx.scale(ts*(1+sq*0.16),ts*(1-sq*0.18));
   ctx.drawImage(img,-size/2,-size/2,size,size);
+  ctx.restore();
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle="rgba(255,255,255,.94)";
+  ctx.beginPath();ctx.arc(size*0.34,-size*0.34,size*0.17,0,6.29);ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle=SKILLCOLOR[type];ctx.stroke();
+  ctx.font=Math.round(size*0.24)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(TYPE_EMOJI[type],size*0.34,-size*0.33);
   ctx.restore();
 }
 function roundRect(x,y,w,h,r){
@@ -658,6 +674,7 @@ function draw(now){
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=Math.max(0,1-p.t/42);
     if(p.kind==="heart"){ctx.fillStyle="#ff5f8f";heartPath(p.s);}
     else if(p.kind==="sweat"){ctx.fillStyle="#57b6ff";dropPath(p.s);}
+    else if(p.kind==="trail"){ctx.fillStyle=p.color||"#ffd93d";ctx.beginPath();ctx.arc(0,0,p.s,0,6.29);ctx.fill();}
     else if(p.kind==="bubble"){ctx.strokeStyle="rgba(120,220,255,.9)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,p.s*0.7,0,6.29);ctx.stroke();ctx.restore();return;}
     else{ctx.fillStyle="#ffd93d";starPath(p.s);}
     ctx.fill();ctx.restore();
@@ -852,10 +869,13 @@ function frame(now){
   var targetScale=state==="over"?Math.max(0.42,Math.min(1,(H*0.70)/Math.max(1,debris.length*LAYER_H+SIZE))):1;
   viewScale+=(targetScale-viewScale)*Math.min(1,dt*0.004);
   if(falling){
-    falling.vy+=0.55*(falling.type==="strawberry"?0.42:1)*(dt/16);
+    falling.vy+=0.55*(falling.type==="strawberry"?0.32:falling.type==="blueberry"?1.35:1)*(dt/16);
     falling.y-=falling.vy*(dt/16);
     if(roundEvent==="windL")falling.x-=0.4*(dt/16);
     if(roundEvent==="windR")falling.x+=0.4*(dt/16);
+    if(falling.type==="strawberry"){falling.x+=Math.sin(now*0.006)*0.55*(dt/16);falling.rot=Math.sin(now*0.006)*0.22;}
+    if(Math.random()<0.55)particles.push({x:W/2+falling.x+(Math.random()-0.5)*26,y:screenY(falling.y)+18,
+      vx:(Math.random()-0.5)*0.6,vy:0.8,t:0,kind:"trail",s:4+Math.random()*5,rot:0,color:SKILLCOLOR[falling.type]});
     falling.rot=Math.sin(now*0.01)*0.05;
     var landCenter=towerTopWorld()+LAYER_H/2;
     if(falling.y<=landCenter){falling.y=landCenter;land();}
